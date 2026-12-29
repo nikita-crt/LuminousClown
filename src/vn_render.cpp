@@ -296,36 +296,46 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Gore Screaming Show (Black Cyc) PC style: deep blood-velvet translucent window,
-        // crimson + circus-gold double border, and subtle harlequin diamond corner accents.
-        bw = 466;
-        bh = (prefs.size == BoxSizeId::Compact) ? 62 : ((prefs.size == BoxSizeId::Large) ? 94 : 78);
-        const int bx = (kScreenW - bw) / 2;
-        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
+        // Gore Screaming Show (Black Cyc) authentic PC layout (800x190 @ y=410 scaled to 480x272):
+        // full-width deep blood-velvet translucent strip, crimson/gold double hairline,
+        // overlapping top-left speaker tab, and bottom-center pulsing advance cursor.
+        bw = kScreenW;
+        bh = (prefs.size == BoxSizeId::Compact) ? 66 : ((prefs.size == BoxSizeId::Large) ? 98 : 84);
+        const int bx = 0;
+        const int by = kScreenH - bh - (prefs.show_quick_bar ? 14 : 0);
         const std::uint8_t bg_a =
-            static_cast<std::uint8_t>(std::max(130, std::min(242, prefs.opacity_pct * 224 / 100)));
+            static_cast<std::uint8_t>(std::max(145, std::min(242, prefs.opacity_pct * 226 / 100)));
 
-        ui_fill(r, bx, by, bw, bh, {20, 6, 10, bg_a});
-        ui_stroke_round_rect(r, bx, by, bw, bh, 0, {204, 48, 68, 238});
-        ui_stroke_round_rect(r, bx + 2, by + 2, bw - 4, bh - 4, 0, {228, 178, 86, 198});
-        ui_draw_diamond(r, bx + 7, by + 7, 3, {236, 188, 96, 220});
-        ui_draw_diamond(r, bx + bw - 8, by + 7, 3, {236, 188, 96, 220});
-        ui_draw_diamond(r, bx + 7, by + bh - 8, 3, {236, 188, 96, 220});
-        ui_draw_diamond(r, bx + bw - 8, by + bh - 8, 3, {236, 188, 96, 220});
+        // Layered translucent gradient fill (darker at bottom edge)
+        ui_fill(r, bx, by, bw, bh, {18, 5, 9, static_cast<std::uint8_t>(std::max(115, bg_a - 18))});
+        ui_fill(r, bx, by + bh / 2, bw, bh - bh / 2, {10, 3, 6, bg_a});
+        // Top crimson accent bar + subtle antique-gold double hairline
+        ui_fill(r, bx, by, bw, 2, {196, 36, 58, 240});
+        ui_fill(r, bx, by + 2, bw, 1, {228, 178, 86, 170});
+        ui_fill(r, bx, by + bh - 1, bw, 1, {172, 32, 52, 200});
+        // Harlequin corner accents
+        ui_draw_diamond(r, 10, by + 9, 3, {236, 188, 96, 215});
+        ui_draw_diamond(r, bw - 11, by + 9, 3, {236, 188, 96, 215});
+        ui_draw_diamond(r, 10, by + bh - 9, 2, {204, 48, 68, 200});
+        ui_draw_diamond(r, bw - 11, by + bh - 9, 2, {204, 48, 68, 200});
 
-        const Rgba pc_fill{255, 246, 240, 255};
-        const Rgba pc_out{10, 2, 4, 255};
+        const Rgba pc_fill{255, 252, 248, 255};
+        const Rgba pc_out{8, 2, 4, 255};
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(74, st.measure_width(speaker, sp_sz, FontKind::Title) + 22);
-            ui_fill(r, bx, by - 19, sw, 18,
-                    {28, 8, 13, static_cast<std::uint8_t>(std::min(246, bg_a + 14))});
-            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {204, 48, 68, 238});
-            ui_stroke_round_rect(r, bx + 1, by - 18, sw - 2, 16, 0, {228, 178, 86, 188});
-            st.draw_outlined(bx + 11, by - 16, speaker, {252, 214, 132, 255}, pc_out, sp_sz, FontKind::Title);
+            const int sw = std::max(84, st.measure_width(speaker, sp_sz, FontKind::Title) + 28);
+            const int sx = 8;
+            const int sy = by - 18;
+            ui_fill(r, sx, sy, sw, 19,
+                    {24, 6, 11, static_cast<std::uint8_t>(std::min(248, bg_a + 18))});
+            ui_fill(r, sx, sy, sw, 2, {204, 48, 68, 245});
+            ui_fill(r, sx, sy, 2, 19, {228, 178, 86, 210});
+            ui_fill(r, sx + sw - 2, sy, 2, 19, {228, 178, 86, 150});
+            ui_draw_diamond(r, sx + 9, sy + 10, 2, {236, 188, 96, 235});
+            st.draw_outlined(sx + 16, sy + 3, speaker, {252, 216, 134, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_x = 16;
+        const int pad_x = 24;
         const int pad_y = (prefs.size == BoxSizeId::Compact) ? 9 : 11;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
@@ -334,7 +344,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                              "Press Confirm for next scene, or Back for menu.", {236, 198, 184, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
-            const auto lines = st.wrap_px(text, bw - pad_x * 2 - 12, font_sz, body_kind);
+            const auto lines = st.wrap_px(text, bw - pad_x * 2, font_sz, body_kind);
             std::size_t budget = visible_chars;
             for (int i = 0; i < static_cast<int>(lines.size()) && i < max_lines; ++i) {
                 if (budget == 0)
@@ -356,8 +366,11 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             }
         }
         if (show_advance_prompt) {
-            const int ay = by + bh - 12 + static_cast<int>(std::sin(elapsed * 4.2f) * 1.5f);
-            ui_draw_diamond(r, bx + bw - 16, ay, 4, {224, 58, 78, 248});
+            // Centered bouncing prompt matching PC printX1=380/800
+            const int ax = kScreenW / 2;
+            const int ay = by + bh - 8 + static_cast<int>(std::sin(elapsed * 5.0f) * 1.6f);
+            ui_draw_diamond(r, ax, ay, 4, {228, 56, 76, 250});
+            ui_draw_diamond(r, ax, ay, 2, {252, 214, 132, 240});
         }
         return;
     }

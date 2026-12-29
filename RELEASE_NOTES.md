@@ -1,5 +1,15 @@
 # Luminous Clown Release Notes
 
+## v0.1.4
+
+- Polished the **`Original`** dialogue text box in `src/vn_render.cpp` to match *Gore Screaming Show*'s authentic Black Cyc PC layout (`800×190 @ y=410` scaled cleanly to `480×84` full-width on PSP):
+  - Layered translucent blood-velvet gradient fill with crimson top bar, antique circus-gold double hairline, and harlequin corner accents.
+  - Overlapping top-left speaker plaque with gold trim and pulsing **bottom-center** advance cursor (matching PC `printX1=380/800`).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.3
 
 - Upgraded `tools/spt_compile.py` from a linear string-pool heuristic to an **exact System-nnn `SPT` bytecode compiler** (`uint32`-length-prefixed VM instructions + `msg_tbl` / `str_tbl` offset tables + `spt/bgmlist.xtx` + `spt/selist.xtx`):
