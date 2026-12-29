@@ -213,7 +213,7 @@ void VnEngine::render_quick_bar(const UiTheme &theme) const {
                              : (pal.dark_bg ? Rgba{160, 162, 220, 175} : Rgba{106, 148, 216, 195});
     const Rgba idle = is_orig ? Rgba{244, 226, 208, 232}
                               : (pal.dark_bg ? Rgba{236, 238, 252, 248} : Rgba{40, 56, 94, 248});
-    const int w = is_orig ? kScreenW : 456, h = 15;
+    const int w = is_orig ? 362 : 456, h = 15;
     const int x = (kScreenW - w) / 2;
     const int y = kScreenH - 15;
     if (is_orig) {
@@ -294,48 +294,41 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Gore Screaming Show (Black Cyc) authentic PC layout (800x190 @ y=410 scaled to 480x272):
-        // full-width deep blood-velvet translucent strip, crimson/gold double hairline,
-        // overlapping top-left speaker tab, and bottom-center pulsing advance cursor.
-        bw = kScreenW;
-        bh = (prefs.size == BoxSizeId::Compact) ? 68 : ((prefs.size == BoxSizeId::Large) ? 100 : 88);
-        const int bx = 0;
-        // Sit flush to the bottom edge so there is ZERO black gap beneath the textbox.
-        const int by = kScreenH - bh;
+        // Gore Screaming Show (Black Cyc) sleek 4:3-aligned PC textbox:
+        // matches the 362px 4:3 stage width cleanly, single smooth translucent fill (no seam),
+        // thin crimson/gold top hairline, compact height, and subtle bottom-center advance cursor.
+        bw = 362;
+        bh = (prefs.size == BoxSizeId::Compact) ? 54 : ((prefs.size == BoxSizeId::Large) ? 78 : 66);
+        const int bx = (kScreenW - bw) / 2;
+        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
         const std::uint8_t bg_a =
-            static_cast<std::uint8_t>(std::max(145, std::min(242, prefs.opacity_pct * 226 / 100)));
+            static_cast<std::uint8_t>(std::max(145, std::min(232, prefs.opacity_pct * 210 / 100)));
 
-        // Layered translucent gradient fill (darker at bottom edge)
-        ui_fill(r, bx, by, bw, bh, {18, 5, 9, static_cast<std::uint8_t>(std::max(115, bg_a - 18))});
-        ui_fill(r, bx, by + bh / 2, bw, bh - bh / 2, {10, 3, 6, bg_a});
-        // Top crimson accent bar + subtle antique-gold double hairline
-        ui_fill(r, bx, by, bw, 2, {196, 36, 58, 240});
-        ui_fill(r, bx, by + 2, bw, 1, {228, 178, 86, 170});
-        ui_fill(r, bx, by + bh - 1, bw, 1, {172, 32, 52, 200});
-        // Harlequin corner accents
-        ui_draw_diamond(r, 10, by + 9, 3, {236, 188, 96, 215});
-        ui_draw_diamond(r, bw - 11, by + 9, 3, {236, 188, 96, 215});
-        ui_draw_diamond(r, 10, by + bh - 9, 2, {204, 48, 68, 200});
-        ui_draw_diamond(r, bw - 11, by + bh - 9, 2, {204, 48, 68, 200});
+        // Single uniform translucent dark velvet fill (zero horizontal seam)
+        ui_fill(r, bx, by, bw, bh, {14, 4, 8, bg_a});
+        // Crisp thin crimson/gold border framing the 4:3 stage cleanly
+        ui_stroke_round_rect(r, bx, by, bw, bh, 0, {182, 42, 60, 215});
+        ui_fill(r, bx + 1, by + 1, bw - 2, 1, {228, 178, 86, 175});
+        // Subtle tiny corner ticks
+        ui_draw_diamond(r, bx + 6, by + 6, 2, {236, 188, 96, 195});
+        ui_draw_diamond(r, bx + bw - 7, by + 6, 2, {236, 188, 96, 195});
 
         const Rgba pc_fill{255, 252, 248, 255};
         const Rgba pc_out{8, 2, 4, 255};
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(84, st.measure_width(speaker, sp_sz, FontKind::Title) + 28);
-            const int sx = 8;
-            const int sy = by - 18;
-            ui_fill(r, sx, sy, sw, 19,
-                    {24, 6, 11, static_cast<std::uint8_t>(std::min(248, bg_a + 18))});
-            ui_fill(r, sx, sy, sw, 2, {204, 48, 68, 245});
-            ui_fill(r, sx, sy, 2, 19, {228, 178, 86, 210});
-            ui_fill(r, sx + sw - 2, sy, 2, 19, {228, 178, 86, 150});
-            ui_draw_diamond(r, sx + 9, sy + 10, 2, {236, 188, 96, 235});
-            st.draw_outlined(sx + 16, sy + 3, speaker, {252, 216, 134, 255}, pc_out, sp_sz, FontKind::Title);
+            const int sw = std::max(76, st.measure_width(speaker, sp_sz, FontKind::Title) + 24);
+            const int sx = bx;
+            const int sy = by - 17;
+            ui_fill(r, sx, sy, sw, 18,
+                    {20, 5, 10, static_cast<std::uint8_t>(std::min(242, bg_a + 18))});
+            ui_stroke_round_rect(r, sx, sy, sw, 18, 0, {182, 42, 60, 225});
+            ui_fill(r, sx + 1, sy + 1, sw - 2, 1, {228, 178, 86, 195});
+            st.draw_outlined(sx + 10, sy + 3, speaker, {252, 216, 134, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_x = 24;
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 9 : 11;
+        const int pad_x = 14;
+        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 7 : 9;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
@@ -365,12 +358,10 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             }
         }
         if (show_advance_prompt) {
-            // Centered bouncing prompt above the quick bar (if visible)
             const int ax = kScreenW / 2;
-            const int ay_base = by + bh - (prefs.show_quick_bar ? 21 : 8);
-            const int ay = ay_base + static_cast<int>(std::sin(elapsed * 5.0f) * 1.5f);
-            ui_draw_diamond(r, ax, ay, 4, {228, 56, 76, 250});
-            ui_draw_diamond(r, ax, ay, 2, {252, 214, 132, 240});
+            const int ay = by + bh - 6 + static_cast<int>(std::sin(elapsed * 5.0f) * 1.3f);
+            ui_draw_diamond(r, ax, ay, 3, {228, 56, 76, 250});
+            ui_draw_diamond(r, ax, ay, 1, {252, 214, 132, 240});
         }
         return;
     }

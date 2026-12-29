@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.10
+
+- Tightened the **`Original`** dialogue textbox to align cleanly with the **`362px` `4:3` stage** (`362×66` default, single smooth translucent fill with zero two-tone horizontal seam, crisp crimson/gold hairline frame, and compact bottom-center advance diamond).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.9
 
 - **Fixed `4:3` aspect ratio (`362×272` centered stage):** *Gore Screaming Show* is natively `800×600` (`4:3`); BGs, CGs, and multi-character sprite spreads now render at true `4:3` proportions centered on the `480×272` PSP screen with clean side pillarboxes (no horizontal stretching, zero re-extraction needed).
