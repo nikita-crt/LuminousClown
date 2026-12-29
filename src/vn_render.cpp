@@ -294,52 +294,46 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Gore Screaming Show (Black Cyc) sleek 4:3-aligned PC textbox:
-        // matches the 362px 4:3 stage width cleanly, single smooth translucent fill (no seam),
-        // compact base height that expands automatically for 4-line paragraphs (zero clipping).
+        // Gore Screaming Show authentic PC textbox (verified against live gss.exe in Xvfb):
+        // sleek translucent dark charcoal band flush with the bottom of the 4:3 (362px) stage,
+        // single crisp silver-white glowing hairline along the top edge, NO side borders/diamonds,
+        // speaker name rendered cleanly INSIDE the top-left of the band in pure white.
         bw = 362;
-        const int pad_x = 14;
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 7 : 8;
+        const int pad_x = 18;
+        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 7 : 9;
         const int eff_line_h = (prefs.size == BoxSizeId::Compact) ? 13 : 14;
+        const int sp_row_h = speaker.empty() ? 0 : 15;
         const std::vector<std::string> wrapped =
             is_end_msg ? std::vector<std::string>{} : st.wrap_px(text, bw - pad_x * 2, font_sz, body_kind);
         const int draw_lines = is_end_msg ? 2 : std::min<int>(max_lines, static_cast<int>(wrapped.size()));
-        const int base_bh = (prefs.size == BoxSizeId::Compact) ? 54 : ((prefs.size == BoxSizeId::Large) ? 84 : 66);
-        const int cursor_pad = show_advance_prompt ? 13 : 8;
-        bh = std::max(base_bh, pad_y + draw_lines * eff_line_h + cursor_pad);
+        const int base_bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 74);
+        const int cursor_pad = show_advance_prompt ? 12 : 8;
+        bh = std::max(base_bh, pad_y + sp_row_h + draw_lines * eff_line_h + cursor_pad);
         const int bx = (kScreenW - bw) / 2;
-        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
+        const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 0);
         const std::uint8_t bg_a =
-            static_cast<std::uint8_t>(std::max(145, std::min(232, prefs.opacity_pct * 210 / 100)));
+            static_cast<std::uint8_t>(std::max(140, std::min(228, prefs.opacity_pct * 204 / 100)));
 
-        // Single uniform translucent dark velvet fill (zero horizontal seam)
-        ui_fill(r, bx, by, bw, bh, {14, 4, 8, bg_a});
-        // Crisp thin crimson/gold border framing the 4:3 stage cleanly
-        ui_stroke_round_rect(r, bx, by, bw, bh, 0, {182, 42, 60, 215});
-        ui_fill(r, bx + 1, by + 1, bw - 2, 1, {228, 178, 86, 175});
-        // Subtle tiny corner ticks
-        ui_draw_diamond(r, bx + 6, by + 6, 2, {236, 188, 96, 195});
-        ui_draw_diamond(r, bx + bw - 7, by + 6, 2, {236, 188, 96, 195});
+        // Single uniform translucent dark charcoal band (zero seams, zero borders)
+        ui_fill(r, bx, by, bw, bh, {14, 12, 12, bg_a});
+        // Signature glowing silver-white hairline across the top edge
+        ui_fill(r, bx, by, bw, 1, {236, 232, 226, 215});
+        ui_fill(r, bx, by + 1, bw, 1, {190, 186, 180, 90});
 
-        const Rgba pc_fill{255, 252, 248, 255};
-        const Rgba pc_out{8, 2, 4, 255};
+        const Rgba pc_fill{252, 250, 248, 255};
+        const Rgba pc_out{8, 6, 6, 255};
+        int text_top = by + pad_y;
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(76, st.measure_width(speaker, sp_sz, FontKind::Title) + 24);
-            const int sx = bx;
-            const int sy = by - 17;
-            ui_fill(r, sx, sy, sw, 18,
-                    {20, 5, 10, static_cast<std::uint8_t>(std::min(242, bg_a + 18))});
-            ui_stroke_round_rect(r, sx, sy, sw, 18, 0, {182, 42, 60, 225});
-            ui_fill(r, sx + 1, sy + 1, sw - 2, 1, {228, 178, 86, 195});
-            st.draw_outlined(sx + 10, sy + 3, speaker, {252, 216, 134, 255}, pc_out, sp_sz, FontKind::Title);
+            st.draw_outlined(bx + pad_x, text_top - 1, speaker, pc_fill, pc_out, sp_sz, FontKind::Title);
+            text_top += sp_row_h;
         }
 
         if (is_end_msg) {
-            st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
+            st.draw_outlined(bx + pad_x, text_top, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
-            st.draw_outlined(bx + pad_x, by + pad_y + eff_line_h + 4,
-                             "Press Confirm for next scene, or Back for menu.", {236, 198, 184, 255}, pc_out,
+            st.draw_outlined(bx + pad_x, text_top + eff_line_h + 2,
+                             "Press Confirm for next scene, or Back for menu.", {216, 210, 206, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
             std::size_t budget = visible_chars;
@@ -347,7 +341,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                 if (budget == 0)
                     break;
                 const std::string &full_line = wrapped[static_cast<std::size_t>(i)];
-                const int ly = by + pad_y + i * eff_line_h;
+                const int ly = text_top + i * eff_line_h;
                 if (budget >= full_line.size()) {
                     budget -= full_line.size();
                     st.draw_outlined(bx + pad_x, ly, full_line, pc_fill, pc_out, font_sz, body_kind);
@@ -365,8 +359,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         if (show_advance_prompt) {
             const int ax = kScreenW / 2;
             const int ay = by + bh - 6 + static_cast<int>(std::sin(elapsed * 5.0f) * 1.3f);
-            ui_draw_diamond(r, ax, ay, 3, {228, 56, 76, 250});
-            ui_draw_diamond(r, ax, ay, 1, {252, 214, 132, 240});
+            ui_draw_diamond(r, ax, ay, 3, {236, 232, 226, 220});
         }
         return;
     }

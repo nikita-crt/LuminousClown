@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.15
+
+- Added the real **`op1.spt` prologue** to the front of `STORY_ORDER` (`tools/build_clown_data.py`), verified by running `gss.exe` live under headless `Xvfb`.
+- Updated the **`Original` textbox** (`src/vn_render.cpp`) to match the real PC `gss.exe` window: clean translucent dark charcoal band flush with the bottom of the `4:3` (`362px`) stage, single glowing silver-white top hairline, zero side borders/corner diamonds, and the speaker name rendered cleanly **inside** the top-left of the band in pure white.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.14
 
 - Filtered out non-character **`ta_*` / `taopm*` / `taev*`** UI, BG, and FX overlays (such as `ta_020100h`, `ta_bg070400`, `ta_effe_light01`, `ta_hearteffect05`) in `tools/spt_compile.py` so only real standing character sprites (`ta\d\d*`) emit `OP_CHAR` — fixes the garbled overlay transition right before `"...Oh, drat. I gotta hurry."`.
