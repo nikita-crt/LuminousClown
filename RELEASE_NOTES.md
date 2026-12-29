@@ -1,5 +1,15 @@
 # Luminous Clown Release Notes
 
+## v0.1.19
+
+- Brought **`LuminousClown`** up to parity with the modern **`LRVN` screen effects opcode set** (`OP_SHAKE = 32`, `OP_ZOOM = 33`, `OP_FX = 34`, `OP_TRANSITION = 35`) in `src/vn_engine.hpp` and `src/vn_vm.cpp`.
+- Automatically hides the **dialogue textbox and quick bar** during active BG crossfades and transitions (`bg_fade_active_ || trans_active_`).
+- Increased bottom padding above the **`◆` advance diamond** (`12px → 18px`) in the `Original` textbox so 4–5 line paragraphs no longer crowd the indicator.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.18
 
 - Restored real interactive **System-nnn `SELECT` (`0x22220006`) choice menus** in `tools/spt_compile.py` (previously `choices: 0` after `v0.1.11` skipped header jump-tables):

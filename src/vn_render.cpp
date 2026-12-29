@@ -307,7 +307,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             is_end_msg ? std::vector<std::string>{} : st.wrap_px(text, bw - pad_x * 2, font_sz, body_kind);
         const int draw_lines = is_end_msg ? 2 : std::min<int>(max_lines, static_cast<int>(wrapped.size()));
         const int base_bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 74);
-        const int cursor_pad = show_advance_prompt ? 12 : 8;
+        const int cursor_pad = show_advance_prompt ? 18 : 10;
         bh = std::max(base_bh, pad_y + sp_row_h + draw_lines * eff_line_h + cursor_pad);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 0);
@@ -651,9 +651,12 @@ void VnEngine::render(float elapsed, bool paused) {
     const UiTheme &theme = (active_theme_ != nullptr)
                                ? *active_theme_
                                : get_theme(light_theme_ ? ThemeId::SoraSky8Bit : ThemeId::NightRabbit);
-    draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
-                        waiting_ && line_fully_shown_, ended_, vis_chars);
-    render_quick_bar(theme);
+    const bool in_transition = (bg_fade_active_ || trans_active_);
+    if (!in_transition) {
+        draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
+                            waiting_ && line_fully_shown_, ended_, vis_chars);
+        render_quick_bar(theme);
+    }
 
     // Top-right translucent status pill (scenario + Auto/Skip + Log)
     SoftText &st = soft_text();
