@@ -1,5 +1,16 @@
 # Luminous Clown Release Notes
 
+## v0.1.5
+
+- Added bespoke original dark-carnival XMB & launcher branding for **Luminous Clown** (zero copyrighted game assets):
+  - **`assets/ICON0.PNG`** (`144×80`): crescent harlequin emblem with antique-gold filigree & crimson double border.
+  - **`assets/PIC1.PNG`** (`480×272`): right-aligned moody big-top tent background with clean dark left side for the PSP XMB icon.
+  - **`assets/logo_120.png`** & **`src/logo_data.h`**: transparent `120×120` launcher logo.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.4
 
 - Polished the **`Original`** dialogue text box in `src/vn_render.cpp` to match *Gore Screaming Show*'s authentic Black Cyc PC layout (`800×190 @ y=410` scaled cleanly to `480×84` full-width on PSP):
