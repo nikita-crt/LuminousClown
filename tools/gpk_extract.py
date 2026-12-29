@@ -66,11 +66,14 @@ def decode_gpk_image(raw: bytes) -> Optional[Image.Image]:
             rgb_sz = struct.unpack_from("<I", hdr, 0x20)[0]
             if rgb_sz <= 0 or rgb_sz >= len(payload):
                 return None
-            im_rgb = Image.open(io.BytesIO(payload[:rgb_sz])).convert("RGBA")
+            im_rgb = Image.open(io.BytesIO(payload[:rgb_sz])).convert("RGB")
+            # Black Cyc PACKTYPE=2A stores sprite BMP rows top-down in BGR byte order.
+            ch_r, ch_g, ch_b = im_rgb.split()
+            im_rgb = Image.merge("RGB", (ch_b, ch_g, ch_r)).transpose(Image.Transpose.FLIP_TOP_BOTTOM).convert("RGBA")
             mask_raw = payload[rgb_sz:]
             if len(mask_raw) >= 14 and mask_raw[:2] == b"BM":
                 try:
-                    im_mask = Image.open(io.BytesIO(mask_raw)).convert("L")
+                    im_mask = Image.open(io.BytesIO(mask_raw)).convert("L").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
                     if im_mask.size == im_rgb.size:
                         im_rgb.putalpha(im_mask)
                         return im_rgb

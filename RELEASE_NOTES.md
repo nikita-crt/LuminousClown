@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.16
+
+- **Fixed upside-down & blue-tinted character sprites** (`tools/gpk_extract.py`): Black Cyc `PACKTYPE=2A` BMPs store rows top-down in `BGR` byte order; now swapped `BGR → RGB` and flipped upright (`FLIP_TOP_BOTTOM`) during extraction.
+- **Updated Flowchart nodes** (`src/main.cpp`): replaced leftover *Bible Black* node IDs (`bb02`..`bb09`) with *Gore Screaming Show* (`cl_op1` Prologue, `cl_01`..`cl_05`, `cl_akane`, `cl_aoi`, `cl_kiika`).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.15
 
 - Added the real **`op1.spt` prologue** to the front of `STORY_ORDER` (`tools/build_clown_data.py`), verified by running `gss.exe` live under headless `Xvfb`.

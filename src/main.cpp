@@ -481,12 +481,12 @@ struct FlowNode {
 };
 
 static const FlowNode kFlowNodes[] = {
-    {"cl_01", "Day 1: The Key", 0, 0, 0},     {"bb02", "Day 2: Library", 0, 1, 1},
-    {"bb03", "Day 3: Rooftop", 0, 2, 1},     {"bb04", "Day 4: Secret Club", 0, 3, 2},
-    {"bb05", "Day 5: Captured", 0, 4, 4},    {"bb06", "Day 6: Baptism", 1, 0, 3},
-    {"bb07", "Day 7: Ritual Room", 1, 1, 4}, {"bb08", "Day 8: 12 Yrs Ago", 1, 2, 5},
-    {"bb09", "Day 9: Locker Room", 2, 0, 2}, {"bb10", "Day 10: Holy Ritual", 2, 1, 4},
-    {"bb11", "Day 11: Walpurgis", 2, 2, 5},
+    {"cl_op1", "Prologue", 0, 0, 0},     {"cl_01", "Day 1", 0, 1, 1},
+    {"cl_02", "Day 2", 0, 2, 1},         {"cl_03", "Day 3", 0, 3, 2},
+    {"cl_04", "Day 4", 0, 4, 4},         {"cl_05", "Day 5", 1, 0, 3},
+    {"cl_06", "Day 6", 1, 1, 4},         {"cl_07", "Day 7", 1, 2, 5},
+    {"cl_akane", "Akane", 2, 0, 2},      {"cl_aoi", "Aoi", 2, 1, 4},
+    {"cl_kiika", "Kiika", 2, 2, 5},
 };
 constexpr int kFlowNodeCount = static_cast<int>(sizeof(kFlowNodes) / sizeof(kFlowNodes[0]));
 
