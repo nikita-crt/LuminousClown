@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.17
+
+- **Massive PSP advance-speed fix (`_coalesce_beat_ops()` in `tools/spt_compile.py`):** System-nnn emits up to **26 back-to-back `OP_CG` / `OP_SE` / `OP_BGM` calls** between two dialogue lines (especially in `op1.spt`), forcing the PSP to synchronously decode dozens of discarded PNGs from Memory Stick on every `X` press. Coalescing keeps only the final effective CG, BGM, and sprites per beat (**26 → 1 decode per press**).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.16
 
 - **Fixed upside-down & blue-tinted character sprites** (`tools/gpk_extract.py`): Black Cyc `PACKTYPE=2A` BMPs store rows top-down in `BGR` byte order; now swapped `BGR → RGB` and flipped upright (`FLIP_TOP_BOTTOM`) during extraction.

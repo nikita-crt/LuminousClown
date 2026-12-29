@@ -154,6 +154,65 @@ def _split_speaker_and_line(raw_msg: str) -> Tuple[str, str]:
     return "", cleaned
 
 
+def _coalesce_beat_ops(ops: List[Tuple[int, List[int]]]) -> List[Tuple[int, List[int]]]:
+    """Keep only the final effective CG, BGM, and char sprites per dialogue beat.
+
+    System-nnn scripts emit many superseded LOADPIC/BGM/SE cues between two dialogue lines
+    (up to 26 back-to-back in op1.spt). Coalescing eliminates redundant IMG_Load() PNG decodes
+    on PSP Memory Stick, making every X advance instantaneous.
+    """
+    out: List[Tuple[int, List[int]]] = []
+    beat: List[Tuple[int, List[int]]] = []
+
+    def flush_beat() -> None:
+        if not beat:
+            return
+        last_cg: Optional[Tuple[int, List[int]]] = None
+        last_cg_idx = -1
+        last_bgm: Optional[Tuple[int, List[int]]] = None
+        last_chars: Dict[int, Tuple[int, List[int]]] = {}
+        seen_se: Set[int] = set()
+        other: List[Tuple[int, List[int]]] = []
+        for idx, (op, args) in enumerate(beat):
+            if op == OP_CG:
+                last_cg = (op, args)
+                last_cg_idx = idx
+                # A newer BG/CG clears earlier sprites in this same beat
+                last_chars.clear()
+            elif op == OP_CLEAR_CHAR:
+                if not last_chars:
+                    continue
+                last_chars.clear()
+            elif op == OP_CHAR and args:
+                last_chars[args[0]] = (op, args)
+            elif op in (OP_BGM, OP_STOP_BGM):
+                last_bgm = (op, args)
+            elif op == OP_SE and args:
+                if args[0] not in seen_se and len(seen_se) < 2:
+                    seen_se.add(args[0])
+                    other.append((op, args))
+            else:
+                other.append((op, args))
+        if last_cg is not None:
+            out.append((OP_CLEAR_CHAR, []))
+            out.append(last_cg)
+        if last_bgm is not None:
+            out.append(last_bgm)
+        for ch_op in last_chars.values():
+            out.append(ch_op)
+        out.extend(other)
+        beat.clear()
+
+    for op, args in ops:
+        if op in (OP_TEXT, OP_HITRET, OP_START_SELECT, OP_ADD_SELECT, OP_CHANGE):
+            flush_beat()
+            out.append((op, args))
+        else:
+            beat.append((op, args))
+    flush_beat()
+    return out
+
+
 def compile_spt(
     raw: bytes,
     known_bgs: Set[str],
@@ -332,4 +391,4 @@ def compile_spt(
         return None
     if next_scenario:
         emit(OP_CHANGE, next_scenario)
-    return ops, st, stats
+    return _coalesce_beat_ops(ops), st, stats
