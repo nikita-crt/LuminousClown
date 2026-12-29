@@ -294,6 +294,19 @@ def compile_spt(
             emit(OP_CLEAR_CHAR, "")
             continue
 
+        # Screen flash / fade (0x33330013, argc=6, 0, 54, frames, R, G, B)
+        if sub_lo == 0x0013 and len(w) >= 10 and w[3] == 6 and w[5] == 54:
+            frames = max(6, min(90, w[6]))
+            ms = str(frames * 16)
+            cr, cg, cb = w[7] & 0xFF, w[8] & 0xFF, w[9] & 0xFF
+            if cr == 0 and cg == 0 and cb == 0:
+                emit(OP_BLACKOUT, ms)
+            elif cr >= 200 and cg >= 200 and cb >= 200:
+                emit(OP_FLASH, "white", ms)
+            else:
+                emit(OP_FLASH, "red" if cr > cg + 40 else "white", ms)
+            continue
+
         # Load picture / BG / CG / sprite (0x33330015, layer, str_idx)
         if sub_lo == 0x0015 and len(w) >= 5:
             layer = w[3]

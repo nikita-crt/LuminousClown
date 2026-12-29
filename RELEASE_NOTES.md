@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.13
+
+- Added **System-nnn screen flash & fade-to-black cues** (`cmd=7, 0x33330013` with `type=54`: `RGB(255,255,255)` → `OP_FLASH("white", ms)`, `RGB(0,0,0)` → `OP_BLACKOUT(ms)`, crimson → `OP_FLASH("red", ms)`) in `tools/spt_compile.py`, restoring the dramatic transitions (such as the flash into/out of `"Welcome home."`).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.12
 
 - Dynamic **`Original` textbox height** (`src/vn_render.cpp`): keeps the sleek compact `362×66` frame for short lines and expands cleanly for 4+ line paragraphs (`pad_y + draw_lines * eff_line_h + cursor_pad`) so dialogue never clips off the bottom border.
