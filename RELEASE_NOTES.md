@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.2
+
+- Added automatic **OST track title mapping** (`build_bgm_titles()` in `tools/build_clown_data.py` reads the user's `nya/listenbgmlist.xtx` and writes `bgm/titles.txt`, mapping `75 / 79` BGM files with zero hardcoded titles).
+- Updated **Music Player** (`src/music_player.cpp`) to lazily load `data/bgm/titles.txt` and show the real OST track titles on both the LCD deck and playlist rows.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.1
 
 - Added the `kMaxSeOggBytes` (`320 KB`) guard in `src/vn_audio.cpp` before `Mix_LoadWAV()` in `play_file_se()`, `play_se()`, and `play_env_se()` (verified all 216 current SE files are `<= 135.7 KB`).

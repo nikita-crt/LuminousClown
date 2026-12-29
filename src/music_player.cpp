@@ -10,6 +10,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <string>
+#include <unordered_map>
 
 namespace lr {
 namespace {
@@ -265,9 +268,34 @@ void draw_transport_bar(SDL_Renderer *r, int dx, int dy, int dw, bool is_playing
     btn(dx + dw - 64, 52, filter_label, false);
 }
 
+const std::string &lookup_bgm_title(const std::string &data_dir, const std::string &raw_name) {
+    static bool loaded = false;
+    static std::string loaded_dir;
+    static std::unordered_map<std::string, std::string> titles;
+    if (!loaded || loaded_dir != data_dir) {
+        loaded = true;
+        loaded_dir = data_dir;
+        titles.clear();
+        std::ifstream in(data_dir + "/bgm/titles.txt");
+        std::string row;
+        while (std::getline(in, row)) {
+            if (!row.empty() && row.back() == '\r')
+                row.pop_back();
+            const std::size_t tab = row.find('\t');
+            if (tab != std::string::npos && tab > 0)
+                titles[row.substr(0, tab)] = row.substr(tab + 1);
+        }
+    }
+    auto it = titles.find(raw_name);
+    if (it != titles.end() && !it->second.empty())
+        return it->second;
+    return raw_name;
+}
+
 void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
                    const std::vector<const MuseumEntry *> &items, MusicPlayerState &state,
-                   const std::string &playing_name, const Museum &museum, float anim_t) {
+                   const std::string &playing_name, const Museum &museum, float anim_t,
+                   const std::string &data_dir) {
     SoftText &st = soft_text();
     ui_draw_double_card(r, px, py, pw, ph, 12, {22, 17, 12, 240}, {218, 174, 84, 220}, {152, 114, 52, 118},
                         {4, 4, 8, 130});
@@ -315,7 +343,8 @@ void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
                                    : (item.is_se ? Col{182, 226, 188, 255} : Col{242, 198, 108, 255});
         const Col name_col = is_sel ? Col{255, 255, 255, 255} : Col{252, 244, 224, 255};
         st.draw(px + 15, ry + 1, tag, tag_col, 9, FontKind::Body);
-        st.draw(px + 42, ry + 1, trunc(item.name, 16), name_col, 11, FontKind::Body);
+        const std::string &shown = item.is_se ? item.name : lookup_bgm_title(data_dir, item.name);
+        st.draw(px + 42, ry + 1, trunc(shown, 16), name_col, 11, FontKind::Body);
 
         if (is_now) {
             const float p = 0.55f + 0.45f * std::sin(anim_t * 4.0f);
@@ -641,14 +670,19 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
         state.sel = 0;
     }
 
-    const std::string lcd_title =
+    const std::string raw_title =
         !playing_name.empty() ? playing_name
                               : (!items.empty() ? items[static_cast<std::size_t>(state.sel)]->name : "");
+    const bool title_is_se =
+        !playing_name.empty() ? state.active_is_se
+                              : (!items.empty() ? items[static_cast<std::size_t>(state.sel)]->is_se : false);
+    const std::string lcd_title =
+        title_is_se ? raw_title : lookup_bgm_title(vn.data_dir(), raw_title);
     draw_lcd_and_piano(r, dx, dy, dw, lcd_title, is_playing, state.active_is_se, elapsed_sec, s_smooth);
     draw_transport_bar(r, dx, dy, dw, is_playing, progress, state.filter_label());
 
     // Right: Frosted ivory-glass Playlist
-    draw_playlist(r, 270, 52, 192, 188, items, state, playing_name, museum, elapsed);
+    draw_playlist(r, 270, 52, 192, 188, items, state, playing_name, museum, elapsed, vn.data_dir());
 
     if (!toast_msg.empty()) {
         const int tw = std::max(132, st.measure_width(toast_msg, 10, FontKind::Body) + 24);

@@ -218,6 +218,39 @@ def build_scripts(
     return totals
 
 
+def build_bgm_titles(xtx_path: Path, dst_path: Path, known_bgm: Set[str]) -> int:
+    """Map Gore Screaming Show nya/listenbgmlist.xtx OST titles onto bgm/titles.txt."""
+    if not xtx_path.is_file() or not known_bgm:
+        return 0
+    raw = xtx_path.read_bytes().decode("cp932", errors="replace")
+    pairs: List[Tuple[str, str]] = []
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line or "," not in line:
+            continue
+        parts = line.split(",")
+        title = " ".join(parts[0].replace("\u3000", " ").split()).strip()
+        key = parts[1].strip().lower()
+        if not title or not key:
+            continue
+        prefix = key.replace("gsstxt", "gss")
+        pairs.append((prefix, title))
+
+    mapped: Dict[str, str] = {}
+    for stem in sorted(known_bgm):
+        for prefix, title in pairs:
+            if stem == prefix or stem.startswith(prefix + "_") or (
+                stem.startswith(prefix) and len(stem) > len(prefix) and stem[len(prefix)].isalpha()
+            ):
+                mapped[stem] = title
+                break
+    if not mapped:
+        return 0
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    dst_path.write_text("".join(f"{k}\t{v}\n" for k, v in sorted(mapped.items())), encoding="utf-8")
+    return len(mapped)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Build Gore Screaming Show data pack for Luminous Clown.")
     ap.add_argument("--game-dir", type=Path, required=True)
@@ -239,7 +272,8 @@ def main() -> int:
 
     print("[2/5] Extracting BGM (wgq/*.wgq -> bgm/*.ogg)...")
     known_bgm = build_bgm(g / "wgq", out / "bgm")
-    print(f"      BGM={len(known_bgm)}")
+    n_titles = build_bgm_titles(g / "nya" / "listenbgmlist.xtx", out / "bgm" / "titles.txt", known_bgm)
+    print(f"      BGM={len(known_bgm)}, OST titles mapped={n_titles}")
 
     print("[3/5] Converting SE (vaw/se/*.vaw -> se/*.ogg)...")
     known_se = build_se(g / "vaw" / "se", out / "se", tmp)
