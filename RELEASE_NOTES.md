@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.14
+
+- Filtered out non-character **`ta_*` / `taopm*` / `taev*`** UI, BG, and FX overlays (such as `ta_020100h`, `ta_bg070400`, `ta_effe_light01`, `ta_hearteffect05`) in `tools/spt_compile.py` so only real standing character sprites (`ta\d\d*`) emit `OP_CHAR` — fixes the garbled overlay transition right before `"...Oh, drat. I gotta hurry."`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.13
 
 - Added **System-nnn screen flash & fade-to-black cues** (`cmd=7, 0x33330013` with `type=54`: `RGB(255,255,255)` → `OP_FLASH("white", ms)`, `RGB(0,0,0)` → `OP_BLACKOUT(ms)`, crimson → `OP_FLASH("red", ms)`) in `tools/spt_compile.py`, restoring the dramatic transitions (such as the flash into/out of `"Welcome home."`).

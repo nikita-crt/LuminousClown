@@ -322,7 +322,8 @@ def compile_spt(
                     emit(OP_CLEAR_CHAR, "")
                     emit(OP_CG, low)
                     stats["cgs"] += 1
-                elif low in char_map:
+                elif low in char_map and re.match(r"^ta\d{2}", low):
+                    # Only real standing character sprites (ta01..ta20*); skip ta_* UI/BG/FX overlays.
                     emit(OP_CHAR, char_map[low], "0", "0", str(max(1, min(4, layer))))
                     stats["chars"] += 1
             continue
