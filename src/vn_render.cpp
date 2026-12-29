@@ -121,29 +121,25 @@ void VnEngine::render_choices(float elapsed) const {
         const Layout &ly = layouts[static_cast<std::size_t>(i)];
         const int y = cur_y;
         if (light_theme_) {
-            const Rgba bg = sel ? Rgba{72, 122, 210, 238} : Rgba{252, 253, 255, 228};
-            const Rgba outer = sel ? Rgba{255, 255, 255, 240} : Rgba{112, 152, 222, 225};
-            const Rgba inner = sel ? Rgba{210, 230, 255, 165} : Rgba{180, 204, 242, 130};
-            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {28, 56, 118, 62});
+            const Rgba bg = sel ? Rgba{188, 36, 56, 240} : Rgba{255, 250, 248, 232};
+            const Rgba outer = sel ? Rgba{255, 242, 236, 244} : Rgba{188, 36, 56, 224};
+            const Rgba inner = sel ? Rgba{244, 186, 128, 175} : Rgba{198, 118, 126, 145};
+            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {44, 12, 18, 68});
             if (sel) {
-                ui_draw_ribbon_bow(renderer_, x + 18, y + ly.bh / 2, {255, 255, 255, 220},
-                                   {198, 222, 255, 255});
-                ui_draw_ribbon_bow(renderer_, x + bw - 18, y + ly.bh / 2, {255, 255, 255, 220},
-                                   {198, 222, 255, 255});
+                ui_draw_diamond(renderer_, x + 18, y + ly.bh / 2, 4, {255, 242, 212, 245});
+                ui_draw_diamond(renderer_, x + bw - 18, y + ly.bh / 2, 4, {255, 242, 212, 245});
             }
         } else {
-            const Rgba bg = sel ? Rgba{108, 72, 28, 244} : Rgba{24, 18, 13, 236};
-            const Rgba outer = sel ? Rgba{246, 210, 126, 244} : Rgba{198, 154, 76, 204};
-            const Rgba inner = sel ? Rgba{232, 182, 90, 132} : Rgba{146, 108, 52, 98};
-            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {8, 6, 4, 138});
+            const Rgba bg = sel ? Rgba{132, 24, 38, 244} : Rgba{26, 8, 13, 238};
+            const Rgba outer = sel ? Rgba{242, 184, 96, 246} : Rgba{204, 52, 72, 212};
+            const Rgba inner = sel ? Rgba{252, 214, 138, 145} : Rgba{168, 118, 52, 108};
+            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {12, 2, 6, 148});
             if (sel) {
-                ui_draw_ribbon_bow(renderer_, x + 18, y + ly.bh / 2, {236, 188, 96, 240},
-                                   {254, 244, 216, 255});
-                ui_draw_ribbon_bow(renderer_, x + bw - 18, y + ly.bh / 2, {236, 188, 96, 240},
-                                   {254, 244, 216, 255});
+                ui_draw_diamond(renderer_, x + 18, y + ly.bh / 2, 4, {246, 198, 106, 245});
+                ui_draw_diamond(renderer_, x + bw - 18, y + ly.bh / 2, 4, {246, 198, 106, 245});
             }
         }
-        const Rgba txt_c = (light_theme_ && !sel) ? Rgba{42, 48, 68, 255} : Rgba{252, 244, 224, 255};
+        const Rgba txt_c = (light_theme_ && !sel) ? Rgba{44, 16, 22, 255} : Rgba{255, 244, 236, 255};
         const int block_h = static_cast<int>(ly.lines.size()) * ly.line_h;
         int ty = y + (ly.bh - block_h) / 2;
         for (const std::string &ln : ly.lines) {
@@ -161,14 +157,14 @@ void VnEngine::render_choices(float elapsed) const {
 
 void VnEngine::render_backlog() const {
     SoftText &st = soft_text();
-    const Rgba bg = light_theme_ ? Rgba{250, 252, 255, 238} : Rgba{20, 15, 11, 242};
-    const Rgba outer = light_theme_ ? Rgba{94, 138, 214, 230} : Rgba{218, 170, 84, 218};
-    const Rgba inner = light_theme_ ? Rgba{168, 196, 240, 145} : Rgba{156, 118, 56, 105};
-    const Rgba title_c = light_theme_ ? Rgba{58, 98, 184, 255} : Rgba{244, 206, 124, 255};
-    const Rgba txt_c = light_theme_ ? Rgba{42, 48, 68, 255} : Rgba{250, 242, 224, 255};
-    const Rgba muted_c = light_theme_ ? Rgba{92, 108, 144, 255} : Rgba{214, 192, 152, 255};
-    const Rgba line_c = light_theme_ ? Rgba{172, 198, 238, 180} : Rgba{166, 128, 64, 148};
-    const Rgba sel_bg = light_theme_ ? Rgba{216, 230, 254, 220} : Rgba{88, 60, 24, 218};
+    const Rgba bg = light_theme_ ? Rgba{255, 250, 248, 242} : Rgba{24, 7, 12, 244};
+    const Rgba outer = light_theme_ ? Rgba{188, 36, 56, 228} : Rgba{216, 52, 74, 224};
+    const Rgba inner = light_theme_ ? Rgba{198, 118, 126, 150} : Rgba{228, 174, 86, 118};
+    const Rgba title_c = light_theme_ ? Rgba{168, 28, 46, 255} : Rgba{248, 206, 124, 255};
+    const Rgba txt_c = light_theme_ ? Rgba{44, 16, 22, 255} : Rgba{255, 242, 236, 255};
+    const Rgba muted_c = light_theme_ ? Rgba{108, 62, 70, 255} : Rgba{224, 182, 176, 255};
+    const Rgba line_c = light_theme_ ? Rgba{198, 118, 126, 178} : Rgba{178, 44, 62, 156};
+    const Rgba sel_bg = light_theme_ ? Rgba{246, 222, 222, 224} : Rgba{104, 22, 34, 224};
 
     ui_draw_double_card(renderer_, 12, 10, kScreenW - 24, kScreenH - 20, 12, bg, outer, inner,
                         {14, 16, 36, 95});
@@ -300,150 +296,45 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Bible Black (ActiveSoft) PC style: dark charcoal translucent panel with subtle crimson
-        // magic circle watermark, antique gold double metallic border, and right-side hexagram SYS
-        // medallion.
+        // Gore Screaming Show (Black Cyc) PC style: deep blood-velvet translucent window,
+        // crimson + circus-gold double border, and subtle harlequin diamond corner accents.
         bw = 466;
         bh = (prefs.size == BoxSizeId::Compact) ? 62 : ((prefs.size == BoxSizeId::Large) ? 94 : 78);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
         const std::uint8_t bg_a =
-            static_cast<std::uint8_t>(std::max(130, std::min(242, prefs.opacity_pct * 220 / 100)));
+            static_cast<std::uint8_t>(std::max(130, std::min(242, prefs.opacity_pct * 224 / 100)));
 
-        // Base dark charcoal panel
-        ui_fill(r, bx, by, bw, bh, {24, 24, 22, bg_a});
+        ui_fill(r, bx, by, bw, bh, {20, 6, 10, bg_a});
+        ui_stroke_round_rect(r, bx, by, bw, bh, 0, {204, 48, 68, 238});
+        ui_stroke_round_rect(r, bx + 2, by + 2, bw - 4, bh - 4, 0, {228, 178, 86, 198});
+        ui_draw_diamond(r, bx + 7, by + 7, 3, {236, 188, 96, 220});
+        ui_draw_diamond(r, bx + bw - 8, by + 7, 3, {236, 188, 96, 220});
+        ui_draw_diamond(r, bx + 7, by + bh - 8, 3, {236, 188, 96, 220});
+        ui_draw_diamond(r, bx + bw - 8, by + bh - 8, 3, {236, 188, 96, 220});
 
-        // Subtle crimson arcane circle watermark clipped inside the left side of the textbox
-        {
-            SDL_Rect prev_clip{};
-            const bool had_clip = (SDL_RenderIsClipEnabled(r) == SDL_TRUE);
-            if (had_clip)
-                SDL_RenderGetClipRect(r, &prev_clip);
-            const SDL_Rect box_clip{bx + 3, by + 3, bw - 6, bh - 6};
-            SDL_RenderSetClipRect(r, &box_clip);
-
-            auto draw_circle = [&](int cx, int cy, int rad, Rgba c) {
-                SDL_SetRenderDrawColor(r, c.r, c.g, c.b, c.a);
-                constexpr int kSegs = 28;
-                int px = cx + rad;
-                int py = cy;
-                for (int i = 1; i <= kSegs; ++i) {
-                    const float a = static_cast<float>(i) * (6.2831853f / kSegs);
-                    const int nx = cx + static_cast<int>(std::round(std::cos(a) * rad));
-                    const int ny = cy + static_cast<int>(std::round(std::sin(a) * rad));
-                    SDL_RenderDrawLine(r, px, py, nx, ny);
-                    px = nx;
-                    py = ny;
-                }
-            };
-            const int wcx = bx + 54;
-            const int wcy = by + bh / 2 + 2;
-            const Rgba arc_c{138, 42, 42, 62};
-            draw_circle(wcx, wcy, bh / 2 - 2, arc_c);
-            draw_circle(wcx, wcy, bh / 2 - 9, arc_c);
-            // Subtle hexagram inside watermark
-            for (int t = 0; t < 2; ++t) {
-                const float off = (t == 0) ? -1.5707963f : 1.5707963f;
-                const int wr = bh / 2 - 9;
-                SDL_SetRenderDrawColor(r, arc_c.r, arc_c.g, arc_c.b, arc_c.a);
-                for (int i = 0; i < 3; ++i) {
-                    const float a0 = off + static_cast<float>(i) * 2.0943951f;
-                    const float a1 = off + static_cast<float>((i + 1) % 3) * 2.0943951f;
-                    SDL_RenderDrawLine(r, wcx + static_cast<int>(std::round(std::cos(a0) * wr)),
-                                       wcy + static_cast<int>(std::round(std::sin(a0) * wr)),
-                                       wcx + static_cast<int>(std::round(std::cos(a1) * wr)),
-                                       wcy + static_cast<int>(std::round(std::sin(a1) * wr)));
-                }
-            }
-            if (had_clip)
-                SDL_RenderSetClipRect(r, &prev_clip);
-            else
-                SDL_RenderSetClipRect(r, nullptr);
-        }
-
-        // Antique brass/gold double metallic border
-        ui_stroke_round_rect(r, bx, by, bw, bh, 0, {92, 70, 30, 240});
-        ui_stroke_round_rect(r, bx + 1, by + 1, bw - 2, bh - 2, 0, {218, 182, 92, 245});
-        SDL_SetRenderDrawColor(r, 246, 224, 148, 210);
-        SDL_RenderDrawLine(r, bx + 1, by + 1, bx + bw - 2, by + 1);
-        SDL_RenderDrawLine(r, bx + 1, by + 1, bx + 1, by + bh - 2);
-        ui_stroke_round_rect(r, bx + 3, by + 3, bw - 6, bh - 6, 0, {126, 98, 44, 220});
-
-        // Right-side decorative gold hexagram SYS medallion
-        const int med_r = std::max(24, (bh - 12) / 2);
-        const int mcx = bx + bw - med_r - 7;
-        const int mcy = by + bh / 2;
-        {
-            auto draw_ring = [&](int rad, Rgba c) {
-                SDL_SetRenderDrawColor(r, c.r, c.g, c.b, c.a);
-                constexpr int kSegs = 28;
-                int px = mcx + rad;
-                int py = mcy;
-                for (int i = 1; i <= kSegs; ++i) {
-                    const float a = static_cast<float>(i) * (6.2831853f / kSegs);
-                    const int nx = mcx + static_cast<int>(std::round(std::cos(a) * rad));
-                    const int ny = mcy + static_cast<int>(std::round(std::sin(a) * rad));
-                    SDL_RenderDrawLine(r, px, py, nx, ny);
-                    px = nx;
-                    py = ny;
-                }
-            };
-            auto fill_disk = [&](int rad, Rgba c) {
-                SDL_SetRenderDrawColor(r, c.r, c.g, c.b, c.a);
-                for (int dy = -rad; dy <= rad; ++dy) {
-                    const int dx = static_cast<int>(std::sqrt(std::max(0, rad * rad - dy * dy)));
-                    SDL_RenderDrawLine(r, mcx - dx, mcy + dy, mcx + dx, mcy + dy);
-                }
-            };
-            fill_disk(med_r, {30, 26, 18, 228});
-            draw_ring(med_r, {104, 80, 34, 235});
-            draw_ring(med_r - 1, {218, 182, 88, 240});
-            draw_ring(med_r - 3, {164, 132, 60, 200});
-
-            const int sr = med_r - 4;
-            for (int t = 0; t < 2; ++t) {
-                const float off = (t == 0) ? -1.5707963f : 1.5707963f;
-                for (int i = 0; i < 3; ++i) {
-                    const float a0 = off + static_cast<float>(i) * 2.0943951f;
-                    const float a1 = off + static_cast<float>((i + 1) % 3) * 2.0943951f;
-                    const int x0 = mcx + static_cast<int>(std::round(std::cos(a0) * sr));
-                    const int y0 = mcy + static_cast<int>(std::round(std::sin(a0) * sr));
-                    const int x1 = mcx + static_cast<int>(std::round(std::cos(a1) * sr));
-                    const int y1 = mcy + static_cast<int>(std::round(std::sin(a1) * sr));
-                    SDL_SetRenderDrawColor(r, 92, 70, 28, 220);
-                    SDL_RenderDrawLine(r, x0 + 1, y0 + 1, x1 + 1, y1 + 1);
-                    SDL_SetRenderDrawColor(r, 232, 198, 106, 245);
-                    SDL_RenderDrawLine(r, x0, y0, x1, y1);
-                }
-            }
-            fill_disk(std::max(10, med_r / 2 - 2), {36, 30, 20, 240});
-            draw_ring(std::max(10, med_r / 2 - 2), {214, 178, 86, 240});
-            st.draw_center(mcx, mcy - 5, "SYS", {244, 214, 132, 255}, 9, FontKind::Title);
-        }
-
-        const Rgba pc_fill{252, 248, 240, 255};
-        const Rgba pc_out{8, 6, 4, 255};
+        const Rgba pc_fill{255, 246, 240, 255};
+        const Rgba pc_out{10, 2, 4, 255};
         if (!speaker.empty()) {
             const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(74, st.measure_width(speaker, sp_sz, FontKind::Title) + 20);
+            const int sw = std::max(74, st.measure_width(speaker, sp_sz, FontKind::Title) + 22);
             ui_fill(r, bx, by - 19, sw, 18,
-                    {24, 22, 18, static_cast<std::uint8_t>(std::min(246, bg_a + 14))});
-            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {92, 70, 30, 240});
-            ui_stroke_round_rect(r, bx + 1, by - 18, sw - 2, 16, 0, {218, 182, 92, 245});
-            st.draw_outlined(bx + 10, by - 16, speaker, {246, 216, 132, 255}, pc_out, sp_sz, FontKind::Title);
+                    {28, 8, 13, static_cast<std::uint8_t>(std::min(246, bg_a + 14))});
+            ui_stroke_round_rect(r, bx, by - 19, sw, 18, 0, {204, 48, 68, 238});
+            ui_stroke_round_rect(r, bx + 1, by - 18, sw - 2, 16, 0, {228, 178, 86, 188});
+            st.draw_outlined(bx + 11, by - 16, speaker, {252, 214, 132, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_x = 14;
-        const int pad_r = med_r * 2 + 16;
+        const int pad_x = 16;
         const int pad_y = (prefs.size == BoxSizeId::Compact) ? 9 : 11;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
             st.draw_outlined(bx + pad_x, by + pad_y + line_h + 4,
-                             "Press Confirm for next scene, or Back for menu.", {236, 214, 168, 255}, pc_out,
+                             "Press Confirm for next scene, or Back for menu.", {236, 198, 184, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
-            const auto lines = st.wrap_px(text, bw - pad_x - pad_r, font_sz, body_kind);
+            const auto lines = st.wrap_px(text, bw - pad_x * 2 - 12, font_sz, body_kind);
             std::size_t budget = visible_chars;
             for (int i = 0; i < static_cast<int>(lines.size()) && i < max_lines; ++i) {
                 if (budget == 0)
@@ -466,7 +357,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         }
         if (show_advance_prompt) {
             const int ay = by + bh - 12 + static_cast<int>(std::sin(elapsed * 4.2f) * 1.5f);
-            ui_draw_diamond(r, bx + bw - pad_r + 2, ay, 4, {236, 194, 96, 245});
+            ui_draw_diamond(r, bx + bw - 16, ay, 4, {224, 58, 78, 248});
         }
         return;
     }
@@ -771,57 +662,6 @@ void VnEngine::render(float elapsed, bool paused) {
         else if (show_auto)
             st.draw(kScreenW - 88, 9, "Auto", pal.accent, 10, FontKind::Body);
         st.draw(kScreenW - 50, 9, "Log", pal.accent, 10, FontKind::Body);
-    }
-
-    // Bible Black PC riveted metallic date/location plaque (right corner)
-    if (textbox_prefs_.style == BoxStyleId::Original && !plaque_location_.empty()) {
-        const int loc_w = st.measure_width(plaque_location_, 11, FontKind::Title);
-        const int date_w = st.measure_width(plaque_date_, 10, FontKind::Title);
-        const int pw = std::max(108, std::min(196, std::max(loc_w, date_w + 26) + 22));
-        const int ph = 34;
-        const int px = kScreenW - pw - 10;
-        const int py = textbox_prefs_.show_status_pill ? 28 : 8;
-
-        // Charcoal slate backing + pewter/antique-gold riveted frame
-        ui_fill(renderer_, px, py, pw, ph, {26, 26, 24, 224});
-        ui_stroke_round_rect(renderer_, px, py, pw, ph, 0, {72, 66, 54, 240});
-        ui_stroke_round_rect(renderer_, px + 1, py + 1, pw - 2, ph - 2, 0, {188, 178, 152, 235});
-        ui_stroke_round_rect(renderer_, px + 2, py + 2, pw - 4, ph - 4, 0, {146, 122, 68, 200});
-
-        // 4 corner rivets
-        auto draw_rivet = [&](int rx, int ry) {
-            fill(renderer_, rx - 2, ry - 2, 4, 4, 96, 94, 88, 245);
-            fill(renderer_, rx - 1, ry - 1, 2, 2, 220, 216, 204, 250);
-        };
-        draw_rivet(px + 2, py + 2);
-        draw_rivet(px + pw - 3, py + 2);
-        draw_rivet(px + 2, py + ph - 3);
-        draw_rivet(px + pw - 3, py + ph - 3);
-
-        // Decorative slotted screw dial on bottom-right corner
-        const int scx = px + pw - 10;
-        const int scy = py + ph - 8;
-        auto fill_disk = [&](int cx, int cy, int rad, Rgba c) {
-            SDL_SetRenderDrawColor(renderer_, c.r, c.g, c.b, c.a);
-            for (int dy = -rad; dy <= rad; ++dy) {
-                const int dx = static_cast<int>(std::sqrt(std::max(0, rad * rad - dy * dy)));
-                SDL_RenderDrawLine(renderer_, cx - dx, cy + dy, cx + dx, cy + dy);
-            }
-        };
-        fill_disk(scx, scy, 9, {74, 62, 34, 245});
-        fill_disk(scx, scy, 8, {188, 174, 134, 245});
-        fill_disk(scx, scy, 6, {124, 122, 118, 250});
-        SDL_SetRenderDrawColor(renderer_, 32, 30, 28, 255);
-        SDL_RenderDrawLine(renderer_, scx - 3, scy + 4, scx + 3, scy - 4);
-        SDL_RenderDrawLine(renderer_, scx - 2, scy + 4, scx + 4, scy - 4);
-
-        // Location & date text
-        st.draw_outlined_clipped(px + 9, py + 4, plaque_location_, {250, 248, 240, 255}, {8, 6, 4, 255},
-                                 pw - 18, 11, FontKind::Title);
-        if (!plaque_date_.empty()) {
-            st.draw_outlined_clipped(px + 9, py + 17, plaque_date_, {242, 224, 172, 255}, {8, 6, 4, 255},
-                                     pw - 26, 10, FontKind::Title);
-        }
     }
 
     // Soft floating toast notification (Q.Save / Q.Load / Rollback / Skip stop)
