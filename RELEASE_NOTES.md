@@ -1,5 +1,16 @@
 # Luminous Clown Release Notes
 
+## v0.1.8
+
+- Replaced the custom harlequin/tent XMB artwork with the **cohesive Luminous Series bunny branding** matching *Luminous Song* & *Luminous Muramasa*:
+  - **`assets/logo_120.png`** & **`src/logo_data.h`**: Luminous stitched bunny recolored in a **Carnival Crimson → Antique Gold** gradient.
+  - **`assets/ICON0.PNG`** (`144×80`): radial dark crimson vignette, crimson border, centered recolored bunny.
+  - **`assets/PIC1.PNG`** (`480×272`): right-aligned sibling layout (crimson hairlines, radial glow, serif typography: `Luminous Clown` / `Gore Screaming Show · PSP` / `Black Cyc GPK/SPT · 18+ NSFW`).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.7
 
 - Fixed `game.json` schema (`title`, `desktop_name`, `desktop_comment`, `game_name`, `engine`, `accent`, `min_scripts`, `has_voices`, `has_videos`, `video_source`) so Linux AppImage `gen_desktop.py` succeeds and GitHub Actions publishes the full **`v0.1.7`** release for **Luminous Hub**.
