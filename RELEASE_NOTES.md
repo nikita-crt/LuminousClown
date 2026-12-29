@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.21
+
+- **Fixed critical installer bug:** `tools/setup_gui.py` was still an unadapted copy of `LuminousBlack`'s installer (`GITHUB_REPO = "nikita-crt/LuminousBlack"`, `GAME_FOLDER_NAME = "LuminousBlack"`, importing `a98_extract`/`build_black_data`). Rewired it to **`nikita-crt/LuminousClown`**, **`LuminousClown`**, **`dwq/`/`spt/`/`wgq/`/`vaw/`/`cdvaw/`**, and **`build_clown_data.py`**.
+- Synced `kVersion` (`0.1.8` → **`0.1.21`**) and `APP_VERSION` (`0.1.18` → **`0.1.21`**).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.20
 
 - Connected visual rendering for **`OP_ZOOM`**, **`OP_SHAKE`**, and **`OP_TRANSITION`** (`eyelid`, `slide_*`, `noise`/`mosaic`) inside `LuminousClown`'s centered `4:3` (`362×272`) stage in `src/vn_render.cpp`, including automatic overscan zoom during camera pans/shakes.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Luminous Black Setup — GUI & CLI converter for Bible Black (PSP, Linux & Windows).
+"""Luminous Clown Setup — GUI & CLI converter for Gore Screaming Show (PSP, Linux & Windows).
 
-Converts the user's own legally obtained PC copy of Bible Black (ActiveSoft A98SYS:
-BBLACK/A98SYS.PAK, A98FAST.PAK, STREAM.PAK, optional VOICE.PAK & VOICE2.PAK) into a
-compact ~174 MB PSP/PC-ready data/ folder running on the Luminous Black engine.
+Converts the user's own legally obtained PC copy of Gore Screaming Show (Black Cyc GPK/SPT:
+dwq/, spt/, wgq/, vaw/, optional cdvaw/) into a PSP/PC-ready data/ folder running on the
+Luminous Clown engine.
 Bundled ffmpeg (imageio-ffmpeg) handles audio conversion — zero Mono required!
 Zero copyrighted game assets are included, bundled, or uploaded.
 """
@@ -38,11 +38,11 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.18"
-GITHUB_REPO = "nikita-crt/LuminousBlack"
+APP_VERSION = "0.1.21"
+GITHUB_REPO = "nikita-crt/LuminousClown"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
-GAME_FOLDER_NAME = "LuminousBlack"
+GAME_FOLDER_NAME = "LuminousClown"
 
 
 def _make_ssl_context() -> ssl.SSLContext:
@@ -64,7 +64,7 @@ def _parse_version(tag: str) -> tuple[int, ...]:
 
 
 def check_latest_release(timeout: float = 8.0) -> Optional[dict]:
-    req = Request(RELEASES_API_URL, headers={"User-Agent": f"LuminousBlackSetup/{APP_VERSION}"})
+    req = Request(RELEASES_API_URL, headers={"User-Agent": f"LuminousClownSetup/{APP_VERSION}"})
     with urlopen(req, timeout=timeout, context=_make_ssl_context()) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
@@ -103,7 +103,7 @@ def resource_dir() -> Path:
 
 
 def app_dir() -> Path:
-    env_dir = os.environ.get("LUMINOUS_BLACK_APP_DIR")
+    env_dir = os.environ.get("LUMINOUS_CLOWN_APP_DIR")
     if env_dir:
         return Path(env_dir)
     if getattr(sys, "frozen", False):
@@ -126,7 +126,7 @@ def find_ffmpeg() -> Optional[str]:
 
 
 def find_player_binary() -> Optional[Path]:
-    exe = "LuminousBlack.exe" if os.name == "nt" else "LuminousBlack"
+    exe = "LuminousClown.exe" if os.name == "nt" else "LuminousClown"
     for cand in (
         app_dir() / "pc_bin" / exe,
         app_dir() / exe,
@@ -137,12 +137,12 @@ def find_player_binary() -> Optional[Path]:
     return None
 
 
-def _bblack_dir(game_dir: Path) -> Path:
-    if (game_dir / "BBLACK").is_dir():
-        return game_dir / "BBLACK"
-    for name in ("bblack", "BBlack"):
-        if (game_dir / name).is_dir():
-            return game_dir / name
+def _clown_dir(game_dir: Path) -> Path:
+    if (game_dir / "dwq").is_dir() and (game_dir / "spt").is_dir():
+        return game_dir
+    sub = game_dir / "Gore Screaming Show"
+    if (sub / "dwq").is_dir() and (sub / "spt").is_dir():
+        return sub
     return game_dir
 
 
@@ -160,15 +160,15 @@ def _find_case_insensitive(directory: Path, target_name: str) -> Optional[Path]:
 
 
 def validate_game_dir(game_dir: Path) -> tuple[bool, list[str], dict[str, bool]]:
-    base = _bblack_dir(game_dir)
+    base = _clown_dir(game_dir)
     required = {
-        "A98SYS.PAK": _find_case_insensitive(base, "A98SYS.PAK") is not None,
-        "A98FAST.PAK": _find_case_insensitive(base, "A98FAST.PAK") is not None,
-        "STREAM.PAK": _find_case_insensitive(base, "STREAM.PAK") is not None,
+        "dwq/": (base / "dwq").is_dir(),
+        "spt/": (base / "spt").is_dir(),
+        "wgq/": (base / "wgq").is_dir(),
+        "vaw/": (base / "vaw").is_dir(),
     }
     optional = {
-        "VOICE.PAK": _find_case_insensitive(base, "VOICE.PAK") is not None,
-        "VOICE2.PAK": _find_case_insensitive(base, "VOICE2.PAK") is not None,
+        "cdvaw/": (base / "cdvaw").is_dir(),
     }
     missing = [k for k, ok in required.items() if not ok]
     return (len(missing) == 0), missing, {**required, **optional}
@@ -273,55 +273,45 @@ def run_conversion(
     if not find_ffmpeg():
         raise FileNotFoundError("ffmpeg not found (install ffmpeg or imageio-ffmpeg).")
 
-    base = _bblack_dir(game_dir)
+    base = _clown_dir(game_dir)
     target, is_psp = resolve_install_target(out_dir)
     target.mkdir(parents=True, exist_ok=True)
     log(f"Target folder: {target} ({'PSP layout' if is_psp else 'PC layout'})")
 
-    import a98_extract
-    import build_black_data as bbd
+    import build_clown_data as bcd
 
-    stage_root = Path(tempfile.mkdtemp(prefix="luminous_black_")) if is_psp else target
+    stage_root = Path(tempfile.mkdtemp(prefix="luminous_clown_")) if is_psp else target
     try:
         data_out = stage_root / "data" if is_psp else target / "data"
-        tmp = stage_root / "_tmp_black"
+        tmp = stage_root / "_tmp_clown"
         data_out.mkdir(parents=True, exist_ok=True)
         tmp.mkdir(parents=True, exist_ok=True)
         workers = max(2, os.cpu_count() or 4)
 
-        sys_path = _find_case_insensitive(base, "A98SYS.PAK")
-        stream_path = _find_case_insensitive(base, "STREAM.PAK")
-        assert sys_path and stream_path
+        progress(0.10, "Extracting BG/CG/Sprite archives (dwq/)...")
+        known_bgs, known_cgs, char_map = bcd.build_images(base / "dwq", data_out / "bg", data_out / "char", workers)
+        log(f"Ready: {len(known_bgs)} BGs, {len(known_cgs)} CGs, {len(char_map)} sprites.")
 
-        progress(0.06, "Loading A98SYS.PAK...")
-        sys_pak = a98_extract.read_all(sys_path)
-        ref_bgs, ref_voices = bbd.scan_refs(sys_pak)
-        log(f"Loaded A98SYS.PAK ({len(sys_pak)} entries, {len(ref_bgs)} referenced BGs, {len(ref_voices)} voice cues).")
+        progress(0.35, "Extracting BGM (wgq/*.wgq -> data/bgm/*.ogg)...")
+        known_bgm = bcd.build_bgm(base / "wgq", data_out / "bgm")
+        n_titles = bcd.build_bgm_titles(base / "nya" / "listenbgmlist.xtx", data_out / "bgm" / "titles.txt", known_bgm)
+        log(f"Ready: {len(known_bgm)} BGM tracks ({n_titles} OST titles mapped).")
 
-        progress(0.16, "Decoding .EDT/.ED8 images -> data/bg/ (480x272 PNG)...")
-        n_bg, valid_bgs = bbd.build_images(sys_pak, ref_bgs, data_out / "bg", workers)
-        log(f"Ready: {n_bg} decoded images ({len(valid_bgs)} incl. black/white).")
+        progress(0.50, "Converting SE (vaw/se/*.vaw -> data/se/*.ogg)...")
+        known_se = bcd.build_se(base / "vaw" / "se", data_out / "se", tmp)
+        log(f"Ready: {len(known_se)} sound effects.")
 
-        progress(0.38, "Converting STREAM.PAK music -> data/bgm/*.ogg...")
-        n_bgm, valid_bgms = bbd.build_bgm(stream_path, data_out / "bgm", tmp, workers)
-        log(f"Ready: {n_bgm} BGM tracks.")
-
-        progress(0.50, "Converting A98SYS.PAK SFX -> data/se/*.ogg...")
-        n_se, valid_ses = bbd.build_se(sys_pak, data_out / "se", tmp, workers)
-        log(f"Ready: {n_se} sound effects.")
-
-        valid_voices: set[str] = set()
-        has_voice_paks = info.get("VOICE.PAK") or info.get("VOICE2.PAK")
-        if include_voices and has_voice_paks:
-            progress(0.60, "Transcoding VOICE.PAK + VOICE2.PAK -> voice.pak (~7,564 lines)...")
-            n_v, valid_voices = bbd.build_voices(base, data_out / "voice.pak", tmp, ref_voices, workers)
-            vp_mb = (data_out / "voice.pak").stat().st_size / 1048576
-            log(f"Packed {n_v:,} voice lines into voice.pak ({vp_mb:.1f} MB).")
+        known_voices: set[str] = set()
+        if include_voices and info.get("cdvaw/"):
+            progress(0.62, "Packing voices (cdvaw/*.vpk -> voice.pak)...")
+            known_voices = bcd.build_voices(base / "cdvaw", data_out / "voice.pak", tmp)
+            vp_mb = (data_out / "voice.pak").stat().st_size / 1048576 if (data_out / "voice.pak").is_file() else 0.0
+            log(f"Packed {len(known_voices):,} voice lines into voice.pak ({vp_mb:.1f} MB).")
         elif include_voices:
-            log("Note: VOICE.PAK / VOICE2.PAK not found — skipping voices.")
+            log("Note: cdvaw/ not found — skipping voices.")
 
-        progress(0.84, "Compiling 01.HGO..11.HGO scripts...")
-        totals = bbd.build_scripts(sys_pak, data_out / "scripts", valid_bgs, valid_ses, valid_bgms, valid_voices)
+        progress(0.84, "Compiling SPT scripts (spt/*.spt -> scripts/*.lrvn)...")
+        totals = bcd.build_scripts(base / "spt", data_out / "scripts", known_bgs, known_cgs, char_map, known_bgm, known_se, known_voices)
         log(f"Compiled {totals['scenarios']} scenes ({totals['lines']:,} lines, {totals['voices']:,} voiced, {totals['choices']} choices).")
 
         shutil.rmtree(tmp, ignore_errors=True)
@@ -384,7 +374,7 @@ def launch_gui() -> int:
     ACCENT = "#C8963A"
 
     root = tk.Tk()
-    root.title(f"Luminous Black Setup v{APP_VERSION} — Bible Black PSP & PC")
+    root.title(f"Luminous Clown Setup v{APP_VERSION} — Gore Screaming Show PSP & PC")
     root.geometry("690x560")
     root.minsize(640, 520)
     root.configure(bg=BG)
@@ -408,9 +398,9 @@ def launch_gui() -> int:
 
     title_box = tk.Frame(header, bg=HEADER)
     title_box.pack(side="left", fill="y", pady=12)
-    tk.Label(title_box, text=f"Luminous Black Setup  v{APP_VERSION}",
+    tk.Label(title_box, text=f"Luminous Clown Setup  v{APP_VERSION}",
              font=("Segoe UI", 16, "bold"), fg="#FFFFFF", bg=HEADER).pack(anchor="w")
-    tk.Label(title_box, text="Bible Black (ActiveSoft A98SYS)  ·  PSP, PPSSPP, Linux & Windows",
+    tk.Label(title_box, text="Gore Screaming Show (Black Cyc GPK/SPT)  ·  PSP, PPSSPP, Linux & Windows",
              font=("Segoe UI", 9), fg="#F0DCAC", bg=HEADER).pack(anchor="w")
 
     upd_btn = tk.Button(header, text="Update Launcher", relief="flat", bg=HEADER_BTN, fg="#FFFFFF",
@@ -425,13 +415,13 @@ def launch_gui() -> int:
     voices_var = tk.BooleanVar(value=True)
     ffmpeg_ok = find_ffmpeg() is not None
     status_var = tk.StringVar(
-        value="Select your Bible Black PC folder (BBLACK/ with A98SYS.PAK, A98FAST.PAK, STREAM.PAK)."
+        value="Select your Gore Screaming Show PC folder (with dwq/, spt/, wgq/, vaw/)."
         + ("" if ffmpeg_ok else "  [!] ffmpeg missing")
     )
     game_msg_var = tk.StringVar(value="")
     out_msg_var = tk.StringVar(value="")
 
-    tk.Label(body, text="1. PC Game Folder (where BBLACK/*.PAK live)",
+    tk.Label(body, text="1. PC Game Folder (where dwq/, spt/, wgq/, vaw/ live)",
              font=("Segoe UI", 10, "bold"), fg=TEXT, bg=BG).pack(anchor="w")
     r1 = tk.Frame(body, bg=BG)
     r1.pack(fill="x", pady=(3, 1))
@@ -441,7 +431,7 @@ def launch_gui() -> int:
               command=lambda: _pick_game()).pack(side="left", padx=(8, 0))
     tk.Label(body, textvariable=game_msg_var, font=("Segoe UI", 9), fg=MINT, bg=BG).pack(anchor="w", pady=(0, 8))
 
-    tk.Label(body, text="2. Output Folder (auto-routes PSP drives into PSP/GAME/LuminousBlack)",
+    tk.Label(body, text="2. Output Folder (auto-routes PSP drives into PSP/GAME/LuminousClown)",
              font=("Segoe UI", 10, "bold"), fg=TEXT, bg=BG).pack(anchor="w")
     r2 = tk.Frame(body, bg=BG)
     r2.pack(fill="x", pady=(3, 1))
@@ -495,7 +485,7 @@ def launch_gui() -> int:
     out_var.trace_add("write", _update_out_msg)
 
     def _pick_game():
-        d = filedialog.askdirectory(title="Select Bible Black PC Game Folder (or BBLACK/)")
+        d = filedialog.askdirectory(title="Select Gore Screaming Show PC Game Folder")
         if d:
             game_var.set(d)
 
@@ -507,7 +497,7 @@ def launch_gui() -> int:
     def _detect_psp():
         roots = detect_psp_roots()
         if not roots:
-            messagebox.showinfo("Luminous Black", "No PSP drive detected. Connect your PSP in USB Mode and try again.")
+            messagebox.showinfo("Luminous Clown", "No PSP drive detected. Connect your PSP in USB Mode and try again.")
             return
         target = roots[0] / "PSP" / "GAME" / GAME_FOLDER_NAME
         out_var.set(str(target))
@@ -516,12 +506,12 @@ def launch_gui() -> int:
     def _show_check():
         raw = out_var.get().strip()
         if not raw:
-            messagebox.showwarning("Luminous Black", "Select an Output / PSP folder first.")
+            messagebox.showwarning("Luminous Clown", "Select an Output / PSP folder first.")
             return
         target, _ = resolve_install_target(Path(raw))
         checks = diagnose_install(target)
         win = tk.Toplevel(root)
-        win.title("Luminous Black — Check Install")
+        win.title("Luminous Clown — Check Install")
         win.geometry("560x350")
         win.configure(bg=BG)
         tk.Label(win, text=f"Target: {target}", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=BG).pack(anchor="w", padx=16, pady=(12, 8))
@@ -721,50 +711,34 @@ def launch_gui() -> int:
         gp = game_var.get().strip()
         op = out_var.get().strip()
         if not gp or not op:
-            messagebox.showwarning("Luminous Black", "Please choose both a PC game folder and an output / PSP folder.")
+            messagebox.showwarning("Luminous Clown", "Please choose both a PC game folder and an output / PSP folder.")
             return
         go_btn.configure(state="disabled")
         fix_btn.configure(state="disabled")
 
         def work():
             try:
-                gdir = Path(gp)
-                if not (gdir / "A98SYS.PAK").is_file() and (gdir / "BBLACK" / "A98SYS.PAK").is_file():
-                    gdir = gdir / "BBLACK"
+                gdir = _clown_dir(Path(gp))
                 target, _is_psp = resolve_install_target(Path(op))
                 data_dir = target / "data"
                 data_dir.mkdir(parents=True, exist_ok=True)
                 sys_dir = str(Path(__file__).resolve().parent)
                 if sys_dir not in sys.path:
                     sys.path.insert(0, sys_dir)
-                import a98_extract
-                import hgo_compile
-                import build_black_data
+                import build_clown_data as bcd
 
-                set_progress(0.15, "Reading A98SYS.PAK...")
-                log("Reading A98SYS.PAK for K*.EDT sprites & PIC.HGO mapping...")
-                sys_pak = a98_extract.read_all(gdir / "A98SYS.PAK")
-                _ref_bgs, ref_voices = build_black_data.scan_refs(sys_pak)
-                pic_raw = sys_pak.get("PIC.HGO") or sys_pak.get("pic.hgo") or b""
-                pic_map = hgo_compile.parse_pic_map(pic_raw) if pic_raw else {}
+                set_progress(0.25, "Extracting BG/CG/Sprite archives (dwq/)...")
+                known_bgs, known_cgs, char_map = bcd.build_images(gdir / "dwq", data_dir / "bg", data_dir / "char", 4)
+                known_bgm = {p.stem.lower() for p in (data_dir / "bgm").glob("*.ogg")} if (data_dir / "bgm").is_dir() else set()
+                known_se = {p.stem.lower() for p in (data_dir / "se").glob("*.ogg")} if (data_dir / "se").is_dir() else set()
 
-                set_progress(0.45, "Extracting 93 character sprites -> data/char/...")
-                n_ch, valid_chars = build_black_data.build_chars(sys_pak, data_dir / "char", 4)
-                log(f"Extracted {n_ch} character sprites -> {data_dir / 'char'}")
-
-                valid_bgs = {p.stem.lower() for p in (data_dir / "bg").glob("*.png")} if (data_dir / "bg").is_dir() else set()
-                valid_bgms = {p.stem.lower() for p in (data_dir / "bgm").glob("*.ogg")} if (data_dir / "bgm").is_dir() else set()
-                valid_ses = {p.stem.lower() for p in (data_dir / "se").glob("*.ogg")} if (data_dir / "se").is_dir() else set()
-
-                set_progress(0.80, "Recompiling bb01..bb11.lrvn with OP_CHAR...")
-                totals = build_black_data.build_scripts(
-                    sys_pak, data_dir / "scripts", valid_bgs, valid_ses, valid_bgms, ref_voices, valid_chars, pic_map
-                )
+                set_progress(0.70, "Recompiling SPT scripts (spt/*.spt -> scripts/*.lrvn)...")
+                totals = bcd.build_scripts(gdir / "spt", data_dir / "scripts", known_bgs, known_cgs, char_map, known_bgm, known_se, set())
                 log(f"Recompiled scripts: {totals}")
-                set_progress(1.0, f"Done! {n_ch} sprites + {totals.get('chars', 0)} OP_CHAR cues ready.")
+                set_progress(1.0, f"Done! {len(char_map)} sprites + {totals.get('scenarios', 0)} scenes ready.")
                 root.after(0, lambda: messagebox.showinfo(
-                    "Luminous Black",
-                    f"Fixed sprites & scripts in:\n{data_dir}\n\nSprites: {n_ch}\nCharacter cues: {totals.get('chars', 0)}",
+                    "Luminous Clown",
+                    f"Updated sprites & scripts in:\n{data_dir}\n\nSprites: {len(char_map)}\nScenes: {totals.get('scenarios', 0)}",
                 ))
             except Exception as e:
                 log(f"ERROR: {e}")
@@ -785,13 +759,13 @@ def launch_gui() -> int:
         if not raw:
             return
         target, _ = resolve_install_target(Path(raw))
-        exe = target / ("LuminousBlack.exe" if os.name == "nt" else "LuminousBlack")
+        exe = target / ("LuminousClown.exe" if os.name == "nt" else "LuminousClown")
         if not exe.is_file():
             exe = find_player_binary() or exe
         if exe.is_file():
             subprocess.Popen([str(exe)], cwd=str(target))
         else:
-            messagebox.showwarning("Luminous Black", f"Player binary not found in {target}")
+            messagebox.showwarning("Luminous Clown", f"Player binary not found in {target}")
 
     tk.Button(btns, text="Play on PC", bg="#2E6B47", fg="#FFFFFF", relief="flat",
               padx=12, pady=7, command=_play_pc).pack(side="right", padx=(0, 8))
@@ -800,14 +774,14 @@ def launch_gui() -> int:
         gp = game_var.get().strip()
         op = out_var.get().strip()
         if not gp or not op:
-            messagebox.showwarning("Luminous Black", "Please choose both a PC game folder and an output folder.")
+            messagebox.showwarning("Luminous Clown", "Please choose both a PC game folder and an output folder.")
             return
         go_btn.configure(state="disabled")
 
         def work():
             try:
                 target = run_conversion(Path(gp), Path(op), voices_var.get(), log, set_progress)
-                root.after(0, lambda: messagebox.showinfo("Luminous Black", f"Done! Ready in:\n{target}"))
+                root.after(0, lambda: messagebox.showinfo("Luminous Clown", f"Done! Ready in:\n{target}"))
             except Exception as e:
                 log(f"ERROR: {e}")
                 root.after(0, lambda: (status_var.set(f"Error: {e}"), messagebox.showerror("Error", str(e))))
@@ -818,7 +792,7 @@ def launch_gui() -> int:
 
     go_btn.configure(command=_start)
 
-    tk.Label(root, text="No game files are included or uploaded  ·  Luminous Black is open-source (MIT)",
+    tk.Label(root, text="No game files are included or uploaded  ·  Luminous Clown is open-source (MIT)",
              font=("Segoe UI", 8), fg=MUTED, bg=BG).pack(pady=(0, 8))
 
     root.mainloop()
@@ -827,8 +801,8 @@ def launch_gui() -> int:
 
 def main() -> int:
     multiprocessing.freeze_support()
-    parser = argparse.ArgumentParser(description="Luminous Black GUI/CLI Setup Tool (Bible Black)")
-    parser.add_argument("--game-dir", type=Path, help="Path to Bible Black PC folder (or BBLACK/)")
+    parser = argparse.ArgumentParser(description="Luminous Clown GUI/CLI Setup Tool (Gore Screaming Show)")
+    parser.add_argument("--game-dir", type=Path, help="Path to Gore Screaming Show PC folder")
     parser.add_argument("--out", type=Path, help="Output folder or PSP drive")
     parser.add_argument("--no-voices", action="store_true", help="Skip voice.pak conversion")
     args = parser.parse_args()
