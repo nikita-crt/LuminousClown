@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.22
+
+- **Fixed long-paragraph truncation & unbroken token overflow:** `SoftText::wrap_px()` now breaks long unbroken tokens safely (UTF-8), and the `Original` textbox raises the line cap to `7` so long paragraphs never cut off.
+- Synced `kVersion` and `APP_VERSION` to **`0.1.22`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.21
 
 - **Fixed critical installer bug:** `tools/setup_gui.py` was still an unadapted copy of `LuminousBlack`'s installer (`GITHUB_REPO = "nikita-crt/LuminousBlack"`, `GAME_FOLDER_NAME = "LuminousBlack"`, importing `a98_extract`/`build_black_data`). Rewired it to **`nikita-crt/LuminousClown`**, **`LuminousClown`**, **`dwq/`/`spt/`/`wgq/`/`vaw/`/`cdvaw/`**, and **`build_clown_data.py`**.

@@ -305,7 +305,8 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         const int sp_row_h = speaker.empty() ? 0 : 15;
         const std::vector<std::string> wrapped =
             is_end_msg ? std::vector<std::string>{} : st.wrap_px(text, bw - pad_x * 2, font_sz, body_kind);
-        const int draw_lines = is_end_msg ? 2 : std::min<int>(max_lines, static_cast<int>(wrapped.size()));
+        const int orig_max_lines = std::max(max_lines, 7);
+        const int draw_lines = is_end_msg ? 2 : std::min<int>(orig_max_lines, static_cast<int>(wrapped.size()));
         const int base_bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 74);
         const int cursor_pad = show_advance_prompt ? 18 : 10;
         bh = std::max(base_bh, pad_y + sp_row_h + draw_lines * eff_line_h + cursor_pad);
@@ -337,7 +338,7 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                              std::max(10, font_sz - 1), body_kind);
         } else {
             std::size_t budget = visible_chars;
-            for (int i = 0; i < static_cast<int>(wrapped.size()) && i < max_lines; ++i) {
+            for (int i = 0; i < static_cast<int>(wrapped.size()) && i < orig_max_lines; ++i) {
                 if (budget == 0)
                     break;
                 const std::string &full_line = wrapped[static_cast<std::size_t>(i)];
