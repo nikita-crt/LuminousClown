@@ -1,5 +1,17 @@
 # Luminous Clown Release Notes
 
+## v0.1.23
+
+- **Performance optimization from `PERF_OPTIMIZATION_PROTOCOL.md` (`src/vn_engine.cpp`):**
+  - Added early-return in `VnEngine::set_char()` when the exact same sprite is already active at the slot (eliminating redundant `IMG_Load()`, `SDL_ConvertSurfaceFormat()`, CPU pixel scans, and VRAM uploads on every `X` advance).
+  - Added in-memory `bottom_pad` caching per sprite stem so `measure_surface_bottom_pad()` scans each sprite at most once per session.
+- **Documented `op1.spt` prologue audit:** `op1.spt` contains `32` dialogue lines alongside **`689` `0x33330013` FX calls** (currently only `argc==6 && w[5]==54` flashes are mapped) and **`315` `0x33330015` picture loads** (aggressively collapsed by `_coalesce_beat_ops()`). Next step is mapping the remaining `0x33330013` modes (`65`, `55`, `27`, `29`, `66`).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.23`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.22
 
 - **Fixed long-paragraph truncation & unbroken token overflow:** `SoftText::wrap_px()` now breaks long unbroken tokens safely (UTF-8), and the `Original` textbox raises the line cap to `7` so long paragraphs never cut off.
