@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.20
+
+- Connected visual rendering for **`OP_ZOOM`**, **`OP_SHAKE`**, and **`OP_TRANSITION`** (`eyelid`, `slide_*`, `noise`/`mosaic`) inside `LuminousClown`'s centered `4:3` (`362×272`) stage in `src/vn_render.cpp`, including automatic overscan zoom during camera pans/shakes.
+- Confirmed `op1.spt`'s `Mashiro` prologue narration (`"It happened once upon a time..."`) is present inside `op1.spt` (`@81606`).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.19
 
 - Brought **`LuminousClown`** up to parity with the modern **`LRVN` screen effects opcode set** (`OP_SHAKE = 32`, `OP_ZOOM = 33`, `OP_FX = 34`, `OP_TRANSITION = 35`) in `src/vn_engine.hpp` and `src/vn_vm.cpp`.

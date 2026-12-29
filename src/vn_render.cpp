@@ -452,6 +452,38 @@ void VnEngine::render(float elapsed, bool paused) {
             cam_dy = cam_from_y_ + static_cast<int>((cam_to_y_ - cam_from_y_) * ease);
         }
     }
+    float cam_zoom = cam_zoom_to_;
+    if (textbox_prefs_.screen_effects && cam_zoom_start_ >= 0.f) {
+        if (cam_zoom_start_ == 0.f)
+            cam_zoom_start_ = elapsed;
+        const float zt = (elapsed - cam_zoom_start_) / std::max(0.08f, cam_zoom_dur_);
+        if (zt >= 1.0f) {
+            cam_zoom_start_ = -1.f;
+        } else {
+            const float u = std::max(0.f, std::min(1.f, zt));
+            const float ease = 1.f - (1.f - u) * (1.f - u);
+            cam_zoom = cam_zoom_from_ + (cam_zoom_to_ - cam_zoom_from_) * ease;
+        }
+    } else if (!textbox_prefs_.screen_effects) {
+        cam_zoom = 1.0f;
+    }
+    if (textbox_prefs_.screen_effects && (cam_dx != 0 || cam_dy != 0)) {
+        const float min_pan_zoom = 1.02f + std::max(std::abs(cam_dx) / 220.f, std::abs(cam_dy) / 120.f);
+        cam_zoom = std::max(cam_zoom, std::min(1.32f, min_pan_zoom));
+    }
+    if (textbox_prefs_.screen_effects && shake_amp_ > 0) {
+        if (shake_start_ < 0.f)
+            shake_start_ = elapsed;
+        const float st_t = (elapsed - shake_start_) / std::max(0.05f, shake_dur_);
+        if (st_t >= 1.0f) {
+            shake_amp_ = 0;
+            shake_start_ = -1.f;
+        } else {
+            const float decay = 1.f - std::max(0.f, st_t);
+            cam_dx += static_cast<int>(std::sin(elapsed * 62.f) * static_cast<float>(shake_amp_) * decay);
+            cam_dy += static_cast<int>(std::cos(elapsed * 54.f) * static_cast<float>(shake_amp_) * decay * 0.6f);
+        }
+    }
     const int bg_margin = (cam_dx != 0 || cam_dy != 0) ? 16 : 0;
 
     // Gore Screaming Show is natively 800x600 (4:3): render centered at 362x272
@@ -459,8 +491,9 @@ void VnEngine::render(float elapsed, bool paused) {
     constexpr int kStageW = 362;
     constexpr int kStageX = (kScreenW - kStageW) / 2;
     auto draw_bg_layer = [&](SDL_Texture *tex, bool is_solid, SDL_Color solid, std::uint8_t alpha) {
-        SDL_Rect stage{kStageX - bg_margin + cam_dx, -bg_margin + cam_dy, kStageW + bg_margin * 2,
-                       kScreenH + bg_margin * 2};
+        const int zw = static_cast<int>((kStageW + bg_margin * 2) * cam_zoom);
+        const int zh = static_cast<int>((kScreenH + bg_margin * 2) * cam_zoom);
+        SDL_Rect stage{kScreenW / 2 - zw / 2 + cam_dx, kScreenH / 2 - zh / 2 + cam_dy, zw, zh};
         if (!is_solid && tex != nullptr) {
             SDL_SetTextureAlphaMod(tex, alpha);
             SDL_RenderCopy(renderer_, tex, nullptr, &stage);
@@ -580,6 +613,43 @@ void VnEngine::render(float elapsed, bool paused) {
         else {
             const std::uint8_t fa = static_cast<std::uint8_t>((1.0f - std::max(0.f, ft)) * 220.f);
             fill(renderer_, 0, 0, kScreenW, kScreenH, flash_color_.r, flash_color_.g, flash_color_.b, fa);
+        }
+    }
+
+    if (trans_active_) {
+        if (!textbox_prefs_.screen_effects) {
+            trans_active_ = false;
+        } else {
+            if (trans_start_ < 0.f)
+                trans_start_ = elapsed;
+            const float tt = (elapsed - trans_start_) / std::max(0.12f, trans_dur_);
+            if (tt >= 1.0f) {
+                trans_active_ = false;
+            } else {
+                const float p = std::max(0.f, std::min(1.f, tt));
+                const float env = 1.0f - std::abs(p * 2.0f - 1.0f);
+                const std::uint8_t ma = static_cast<std::uint8_t>(env * 230.f);
+                if (trans_kind_ == "eyelid") {
+                    const int lid = static_cast<int>(env * (kScreenH / 2 + 8));
+                    fill(renderer_, kStageX, 0, kStageW, lid, 0, 0, 0, 245);
+                    fill(renderer_, kStageX, kScreenH - lid, kStageW, lid, 0, 0, 0, 245);
+                } else if (trans_kind_ == "slide_u" || trans_kind_ == "slide_d") {
+                    const int h = static_cast<int>(env * kScreenH);
+                    const int y0 = (trans_kind_ == "slide_d") ? 0 : (kScreenH - h);
+                    fill(renderer_, kStageX, y0, kStageW, h, 0, 0, 0, 230);
+                } else if (trans_kind_ == "slide_l" || trans_kind_ == "slide_r") {
+                    const int w = static_cast<int>(env * kStageW);
+                    const int x0 = (trans_kind_ == "slide_r") ? kStageX : (kStageX + kStageW - w);
+                    fill(renderer_, x0, 0, w, kScreenH, 0, 0, 0, 230);
+                } else {
+                    // noise / mosaic / circle fallback
+                    for (int sy = 0; sy < kScreenH; sy += 6) {
+                        const int hsh = static_cast<int>((sy * 31 + static_cast<int>(elapsed * 47.f)) % 17);
+                        if (hsh < 7)
+                            fill(renderer_, kStageX, sy, kStageW, 3, 12, 8, 10, ma);
+                    }
+                }
+            }
         }
     }
 
