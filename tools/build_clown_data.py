@@ -185,6 +185,18 @@ def build_voices(cdvaw_dir: Path, out_pak: Path, tmp_dir: Path) -> Set[str]:
     return known
 
 
+def _read_xtx_ids(path: Path) -> List[str]:
+    if not path.is_file():
+        return []
+    out: List[str] = []
+    for line in path.read_bytes().decode("cp932", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        out.append(line.split(",")[0].strip().lower())
+    return out
+
+
 def build_scripts(
     spt_dir: Path,
     out_scripts: Path,
@@ -196,14 +208,20 @@ def build_scripts(
     known_voices: Set[str],
 ) -> Dict[str, int]:
     out_scripts.mkdir(parents=True, exist_ok=True)
+    bgm_list = _read_xtx_ids(spt_dir / "bgmlist.xtx")
+    se_list = _read_xtx_ids(spt_dir / "selist.xtx")
     available = [s for s in STORY_ORDER if (spt_dir / f"{s}.spt").is_file()]
-    totals = {"scenarios": 0, "lines": 0, "voices": 0, "bgs": 0, "cgs": 0, "chars": 0, "bgm": 0, "se": 0}
+    totals = {
+        "scenarios": 0, "lines": 0, "voices": 0, "bgs": 0, "cgs": 0,
+        "chars": 0, "bgm": 0, "se": 0, "choices": 0,
+    }
     order: List[str] = []
     for i, sid in enumerate(available):
         nxt = available[i + 1] if i + 1 < len(available) else None
         raw = (spt_dir / f"{sid}.spt").read_bytes()
         res = spt_compile.compile_spt(
-            raw, known_bgs, known_cgs, char_map, known_bgm, known_se, known_voices, nxt
+            raw, known_bgs, known_cgs, char_map, known_bgm, known_se, known_voices, nxt,
+            bgm_list=bgm_list, se_list=se_list,
         )
         if res is None:
             continue
@@ -212,7 +230,7 @@ def build_scripts(
         (out_scripts / f"{out_name}.lrvn").write_bytes(spt_compile.encode_lrvn(ops, st))
         order.append(out_name)
         totals["scenarios"] += 1
-        for k in ("lines", "voices", "bgs", "cgs", "chars", "bgm", "se"):
+        for k in ("lines", "voices", "bgs", "cgs", "chars", "bgm", "se", "choices"):
             totals[k] += stats.get(k, 0)
     (out_scripts / "order.txt").write_text("\n".join(order) + "\n", encoding="utf-8")
     return totals

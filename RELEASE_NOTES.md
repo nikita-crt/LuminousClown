@@ -1,5 +1,20 @@
 # Luminous Clown Release Notes
 
+## v0.1.3
+
+- Upgraded `tools/spt_compile.py` from a linear string-pool heuristic to an **exact System-nnn `SPT` bytecode compiler** (`uint32`-length-prefixed VM instructions + `msg_tbl` / `str_tbl` offset tables + `spt/bgmlist.xtx` + `spt/selist.xtx`):
+  - **Voice cues:** `0` → **`11,588`** (`0x33330008` → `str_tbl`)
+  - **BGM cues:** `0` → **`599`** (`0x33330007` → `bgmlist.xtx`, plus `OP_STOP_BGM`)
+  - **SE cues:** `0` → **`1,877`** (`0x33330009` → `selist.xtx`)
+  - **Choices (`OP_START_SELECT`):** `0` → **`45`** (`0x22220006` → `str_tbl`)
+  - **Event CGs:** `257` → **`1,042`** · **Character sprites:** `1,158` → **`5,937`** · **BGs:** `4,806` → **`5,304`**
+  - **Clean dialogue (`msg_tbl`):** **`36,969`** lines across `15` scenarios (`Speaker\r\nDialogue` split cleanly).
+- Unit tests (`tests/test_spt_compile.py`): `3/3 OK`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.2
 
 - Added automatic **OST track title mapping** (`build_bgm_titles()` in `tools/build_clown_data.py` reads the user's `nya/listenbgmlist.xtx` and writes `bgm/titles.txt`, mapping `75 / 79` BGM files with zero hardcoded titles).
