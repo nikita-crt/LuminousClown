@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.7
+
+- Fixed `game.json` schema (`title`, `desktop_name`, `desktop_comment`, `game_name`, `engine`, `accent`, `min_scripts`, `has_voices`, `has_videos`, `video_source`) so Linux AppImage `gen_desktop.py` succeeds and GitHub Actions publishes the full **`v0.1.7`** release for **Luminous Hub**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.6
 
 - Fixed GitHub Actions Windows & Linux PyInstaller packaging (`tools/gpk_extract.py`, `tools/spt_compile.py`, `tools/build_clown_data.py` replacing leftover `LuminousBlack` `--add-data` entries in `.github/workflows/build.yml` and `packaging/appimage/build.sh`) so GitHub Releases publish cleanly and **Luminous Hub** resolves `LuminousClown` with no `Error`.

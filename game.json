@@ -1,7 +1,13 @@
 {
   "slug": "LuminousClown",
-  "name": "Luminous Clown",
-  "game": "Gore Screaming Show",
-  "comment": "Native PSP & PC player for Gore Screaming Show (Black Cyc SPT/GPK)",
-  "categories": "Game;VisualNovel;"
+  "title": "Luminous Clown",
+  "desktop_name": "Luminous Clown Setup",
+  "desktop_comment": "Install Gore Screaming Show on PSP and PC (bring your own game data)",
+  "game_name": "Gore Screaming Show",
+  "engine": "Black Cyc GPK/SPT",
+  "accent": "#C83044",
+  "min_scripts": 15,
+  "has_voices": true,
+  "has_videos": false,
+  "video_source": "none"
 }
