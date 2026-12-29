@@ -381,11 +381,10 @@ bool is_event_cg_entry(const std::string &name) {
     if (name.size() >= 2) {
         const char c0 = static_cast<char>(std::tolower(static_cast<unsigned char>(name[0])));
         const char c1 = static_cast<char>(std::tolower(static_cast<unsigned char>(name[1])));
-        if ((c0 == 'e' || c0 == 'f' || c0 == 'a') && std::isdigit(static_cast<unsigned char>(c1)))
+        // Gore Screaming Show: ev* event CGs (563) and numbered CGs 01*/02*/03* (10); bg* is scenery (163).
+        if (c0 == 'e' && c1 == 'v')
             return true;
-        if (c0 == 'e' && std::isalpha(static_cast<unsigned char>(c1)))
-            return true;
-        if (c0 == 's' && c1 == 'p')
+        if (c0 == '0' && (c1 == '1' || c1 == '2' || c1 == '3'))
             return true;
     }
     return false;
@@ -396,7 +395,7 @@ bool is_utility_bg_entry(const std::string &name) {
     lo.reserve(name.size());
     for (char c : name)
         lo.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
-    return lo == "black" || lo == "white" || lo == "kaisou" || lo == "opscroll";
+    return lo == "black" || lo == "white";
 }
 
 std::vector<lr::MuseumEntry> filter_gallery(const lr::Museum &museum, const lr::VnEngine &vn,

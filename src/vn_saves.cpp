@@ -32,15 +32,13 @@ std::string lower_str(std::string s) {
 }
 
 bool is_event_cg_name(const std::string &lower_name) {
-    if (lower_name.size() >= 2 && (lower_name[0] == 'e' || lower_name[0] == 'f' || lower_name[0] == 'a') &&
-        std::isdigit(static_cast<unsigned char>(lower_name[1]))) {
+    if (lower_name.size() >= 2 && lower_name[0] == 'e' && lower_name[1] == 'v')
+        return true;
+    if (lower_name.size() >= 2 && lower_name[0] == '0' &&
+        (lower_name[1] == '1' || lower_name[1] == '2' || lower_name[1] == '3')) {
         return true;
     }
-    if (lower_name.size() >= 2 && lower_name[0] == 'e' &&
-        std::isalpha(static_cast<unsigned char>(lower_name[1]))) {
-        return true;
-    }
-    return lower_name.rfind("sp", 0) == 0 || lower_name.rfind("cg", 0) == 0;
+    return false;
 }
 
 std::string now_timestamp() {

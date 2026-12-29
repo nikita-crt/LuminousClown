@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cctype>
 #include <cstring>
+#include <sys/stat.h>
 #include <vector>
 
 namespace lr {
@@ -17,6 +18,14 @@ namespace {
 constexpr int kChSfx = 0;
 constexpr int kChVoice = 1;
 constexpr int kChEnvSe = 2;
+constexpr long kMaxSeOggBytes = 320L * 1024L;
+
+bool se_file_too_large(const std::string &path) {
+    struct stat st {};
+    if (stat(path.c_str(), &st) != 0)
+        return false;
+    return static_cast<long>(st.st_size) > kMaxSeOggBytes;
+}
 
 std::string lower_str(std::string s) {
     for (char &c : s)
@@ -327,6 +336,8 @@ bool VnEngine::play_file_bgm(const std::string &full_path, const std::string &la
 bool VnEngine::play_file_se(const std::string &full_path, const std::string &label) {
     if (!audio_ready_ || full_path.empty())
         return false;
+    if (se_file_too_large(full_path))
+        return play_file_bgm(full_path, label);
     Mix_Chunk *chunk = Mix_LoadWAV(full_path.c_str());
     if (chunk == nullptr)
         return false;
@@ -371,9 +382,13 @@ void VnEngine::play_se(const std::string &name) {
         return;
     std::string key = lower_str(name);
     std::string path = data_dir_ + "/se/" + key + ".ogg";
+    if (se_file_too_large(path))
+        return;
     Mix_Chunk *chunk = Mix_LoadWAV(path.c_str());
     if (chunk == nullptr && !key.empty() && std::isdigit(static_cast<unsigned char>(key[0]))) {
         path = data_dir_ + "/se/se" + key + ".ogg";
+        if (se_file_too_large(path))
+            return;
         chunk = Mix_LoadWAV(path.c_str());
     }
     if (chunk == nullptr)
@@ -394,6 +409,8 @@ void VnEngine::play_env_se(const std::string &name) {
     if (key == env_se_name_ && Mix_Playing(kChEnvSe))
         return;
     const std::string path = data_dir_ + "/se/" + key + ".ogg";
+    if (se_file_too_large(path))
+        return;
     Mix_Chunk *chunk = Mix_LoadWAV(path.c_str());
     if (chunk == nullptr)
         return;

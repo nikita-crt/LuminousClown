@@ -1,5 +1,14 @@
 # Luminous Clown Release Notes
 
+## v0.1.1
+
+- Added the `kMaxSeOggBytes` (`320 KB`) guard in `src/vn_audio.cpp` before `Mix_LoadWAV()` in `play_file_se()`, `play_se()`, and `play_env_se()` (verified all 216 current SE files are `<= 135.7 KB`).
+- Fixed **Gallery** classification in `src/main.cpp` (`is_event_cg_entry()` / `is_utility_bg_entry()`) and synced `is_event_cg_name()` in `src/vn_saves.cpp` for *Gore Screaming Show* (`ev*` = 563 CGs, `01*`/`02*`/`03*` = 10 CGs, `bg*` = 163 scenery; removed *Bible Black*'s `kaisou`/`opscroll` utility filters).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.0
 
 Initial native **PSP (480×272)** and **PC (Linux / Windows)** release of **Luminous Clown** (*Gore Screaming Show*).
