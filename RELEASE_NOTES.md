@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.12
+
+- Dynamic **`Original` textbox height** (`src/vn_render.cpp`): keeps the sleek compact `362×66` frame for short lines and expands cleanly for 4+ line paragraphs (`pad_y + draw_lines * eff_line_h + cursor_pad`) so dialogue never clips off the bottom border.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.11
 
 - Fixed bogus choice menu appearing over a black screen at the very start of scenarios (`tools/spt_compile.py`): System-nnn places prologue route/jump-table `0x22220006` `SELECT` blocks before the first real line of dialogue (`stats["lines"] == 0`); these are now skipped so each scenario opens cleanly on its real background and first line.

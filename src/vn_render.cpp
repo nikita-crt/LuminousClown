@@ -296,9 +296,17 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     if (prefs.style == BoxStyleId::Original) {
         // Gore Screaming Show (Black Cyc) sleek 4:3-aligned PC textbox:
         // matches the 362px 4:3 stage width cleanly, single smooth translucent fill (no seam),
-        // thin crimson/gold top hairline, compact height, and subtle bottom-center advance cursor.
+        // compact base height that expands automatically for 4-line paragraphs (zero clipping).
         bw = 362;
-        bh = (prefs.size == BoxSizeId::Compact) ? 54 : ((prefs.size == BoxSizeId::Large) ? 78 : 66);
+        const int pad_x = 14;
+        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 7 : 8;
+        const int eff_line_h = (prefs.size == BoxSizeId::Compact) ? 13 : 14;
+        const std::vector<std::string> wrapped =
+            is_end_msg ? std::vector<std::string>{} : st.wrap_px(text, bw - pad_x * 2, font_sz, body_kind);
+        const int draw_lines = is_end_msg ? 2 : std::min<int>(max_lines, static_cast<int>(wrapped.size()));
+        const int base_bh = (prefs.size == BoxSizeId::Compact) ? 54 : ((prefs.size == BoxSizeId::Large) ? 84 : 66);
+        const int cursor_pad = show_advance_prompt ? 13 : 8;
+        bh = std::max(base_bh, pad_y + draw_lines * eff_line_h + cursor_pad);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
         const std::uint8_t bg_a =
@@ -327,22 +335,19 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             st.draw_outlined(sx + 10, sy + 3, speaker, {252, 216, 134, 255}, pc_out, sp_sz, FontKind::Title);
         }
 
-        const int pad_x = 14;
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 7 : 9;
         if (is_end_msg) {
             st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
-            st.draw_outlined(bx + pad_x, by + pad_y + line_h + 4,
+            st.draw_outlined(bx + pad_x, by + pad_y + eff_line_h + 4,
                              "Press Confirm for next scene, or Back for menu.", {236, 198, 184, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
-            const auto lines = st.wrap_px(text, bw - pad_x * 2, font_sz, body_kind);
             std::size_t budget = visible_chars;
-            for (int i = 0; i < static_cast<int>(lines.size()) && i < max_lines; ++i) {
+            for (int i = 0; i < static_cast<int>(wrapped.size()) && i < max_lines; ++i) {
                 if (budget == 0)
                     break;
-                const std::string &full_line = lines[static_cast<std::size_t>(i)];
-                const int ly = by + pad_y + i * line_h;
+                const std::string &full_line = wrapped[static_cast<std::size_t>(i)];
+                const int ly = by + pad_y + i * eff_line_h;
                 if (budget >= full_line.size()) {
                     budget -= full_line.size();
                     st.draw_outlined(bx + pad_x, ly, full_line, pc_fill, pc_out, font_sz, body_kind);
