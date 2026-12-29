@@ -71,10 +71,10 @@ void VnEngine::render_choices(float elapsed) const {
         return;
     SoftText &st = soft_text();
     const int count = static_cast<int>(pending_choices_.size());
-    const int bw = 444;
-    const int gap = 9;
+    const int bw = 342; // fits cleanly inside the 4:3 (362px) stage
+    const int gap = 6;
     const int x = (kScreenW - bw) / 2;
-    const int text_max_w = bw - 64;
+    const int text_max_w = bw - 34;
 
     struct Layout {
         std::vector<std::string> lines;
@@ -97,49 +97,38 @@ void VnEngine::render_choices(float elapsed) const {
         }
         if (ly.lines.empty())
             ly.lines.push_back(lbl);
-        const int max_lines = (count >= 3) ? 4 : 5;
+        const int max_lines = (count >= 3) ? 3 : 4;
         if (static_cast<int>(ly.lines.size()) > max_lines) {
             ly.lines.resize(static_cast<std::size_t>(max_lines));
         }
-        ly.bh = std::max(32, 12 + static_cast<int>(ly.lines.size()) * ly.line_h);
+        ly.bh = std::max(26, 10 + static_cast<int>(ly.lines.size()) * ly.line_h);
         total_h += ly.bh;
         if (i > 0)
             total_h += gap;
     }
 
-    const int max_stack_h = kScreenH - 42;
-    int start_y = (224 - total_h) / 2;
+    const int max_stack_h = kScreenH - 36;
+    int start_y = (232 - total_h) / 2;
     if (start_y + total_h > max_stack_h)
         start_y = max_stack_h - total_h;
-    if (start_y < 10)
-        start_y = 10;
+    if (start_y < 14)
+        start_y = 14;
 
-    ui_fill(renderer_, 0, 0, kScreenW, kScreenH, light_theme_ ? Rgba{18, 24, 46, 92} : Rgba{14, 10, 6, 118});
+    ui_fill(renderer_, 0, 0, kScreenW, kScreenH, light_theme_ ? Rgba{18, 24, 46, 92} : Rgba{10, 4, 6, 132});
     int cur_y = start_y;
     for (int i = 0; i < count; ++i) {
         const bool sel = (i == choice_sel_);
         const Layout &ly = layouts[static_cast<std::size_t>(i)];
         const int y = cur_y;
-        if (light_theme_) {
-            const Rgba bg = sel ? Rgba{188, 36, 56, 240} : Rgba{255, 250, 248, 232};
-            const Rgba outer = sel ? Rgba{255, 242, 236, 244} : Rgba{188, 36, 56, 224};
-            const Rgba inner = sel ? Rgba{244, 186, 128, 175} : Rgba{198, 118, 126, 145};
-            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {44, 12, 18, 68});
-            if (sel) {
-                ui_draw_diamond(renderer_, x + 18, y + ly.bh / 2, 4, {255, 242, 212, 245});
-                ui_draw_diamond(renderer_, x + bw - 18, y + ly.bh / 2, 4, {255, 242, 212, 245});
-            }
-        } else {
-            const Rgba bg = sel ? Rgba{132, 24, 38, 244} : Rgba{26, 8, 13, 238};
-            const Rgba outer = sel ? Rgba{242, 184, 96, 246} : Rgba{204, 52, 72, 212};
-            const Rgba inner = sel ? Rgba{252, 214, 138, 145} : Rgba{168, 118, 52, 108};
-            ui_draw_double_card(renderer_, x, y, bw, ly.bh, 12, bg, outer, inner, {12, 2, 6, 148});
-            if (sel) {
-                ui_draw_diamond(renderer_, x + 18, y + ly.bh / 2, 4, {246, 198, 106, 245});
-                ui_draw_diamond(renderer_, x + bw - 18, y + ly.bh / 2, 4, {246, 198, 106, 245});
-            }
+        const Rgba bg = sel ? Rgba{138, 24, 40, 242} : Rgba{22, 6, 11, 224};
+        const Rgba border = sel ? Rgba{238, 188, 96, 246} : Rgba{186, 48, 66, 188};
+        ui_fill(renderer_, x, y, bw, ly.bh, bg);
+        ui_stroke_round_rect(renderer_, x, y, bw, ly.bh, 0, border);
+        if (sel) {
+            ui_fill(renderer_, x + 2, y + 2, 3, ly.bh - 4, {238, 188, 96, 245});
+            ui_fill(renderer_, x + bw - 5, y + 2, 3, ly.bh - 4, {238, 188, 96, 245});
         }
-        const Rgba txt_c = (light_theme_ && !sel) ? Rgba{44, 16, 22, 255} : Rgba{255, 244, 236, 255};
+        const Rgba txt_c = sel ? Rgba{255, 250, 242, 255} : Rgba{232, 214, 210, 240};
         const int block_h = static_cast<int>(ly.lines.size()) * ly.line_h;
         int ty = y + (ly.bh - block_h) / 2;
         for (const std::string &ln : ly.lines) {
@@ -149,9 +138,9 @@ void VnEngine::render_choices(float elapsed) const {
         cur_y += ly.bh + gap;
     }
 
-    const int hint_y = std::min(kScreenH - 24, start_y + total_h + 10);
-    ui_fill_round_rect(renderer_, kScreenW / 2 - 96, hint_y, 192, 19, 9, {22, 17, 12, 210});
-    st.draw_center(kScreenW / 2, hint_y + 3, "Up / Down: Choose    Confirm: Pick", {248, 250, 255, 255}, 10,
+    const int hint_y = std::min(kScreenH - 20, start_y + total_h + 8);
+    ui_fill(renderer_, kScreenW / 2 - 86, hint_y, 172, 16, {16, 5, 8, 215});
+    st.draw_center(kScreenW / 2, hint_y + 2, "Up/Down: Choose   Confirm: Pick", {240, 216, 178, 245}, 9,
                    FontKind::Body);
 }
 
@@ -217,14 +206,23 @@ void VnEngine::render_quick_bar(const UiTheme &theme) const {
     if (!textbox_prefs_.show_quick_bar)
         return;
     const TextBoxPalette pal = resolve_textbox_palette(theme, textbox_prefs_);
-    const Rgba bg = pal.dark_bg ? Rgba{16, 20, 44, 212} : Rgba{250, 252, 255, 224};
-    const Rgba out = pal.dark_bg ? Rgba{160, 162, 220, 175} : Rgba{106, 148, 216, 195};
-    const Rgba idle = pal.dark_bg ? Rgba{236, 238, 252, 248} : Rgba{40, 56, 94, 248};
-    const int w = 456, h = 15;
+    const bool is_orig = (textbox_prefs_.style == BoxStyleId::Original);
+    const Rgba bg = is_orig ? Rgba{14, 4, 8, 200}
+                            : (pal.dark_bg ? Rgba{16, 20, 44, 212} : Rgba{250, 252, 255, 224});
+    const Rgba out = is_orig ? Rgba{204, 152, 76, 130}
+                             : (pal.dark_bg ? Rgba{160, 162, 220, 175} : Rgba{106, 148, 216, 195});
+    const Rgba idle = is_orig ? Rgba{244, 226, 208, 232}
+                              : (pal.dark_bg ? Rgba{236, 238, 252, 248} : Rgba{40, 56, 94, 248});
+    const int w = is_orig ? kScreenW : 456, h = 15;
     const int x = (kScreenW - w) / 2;
     const int y = kScreenH - 15;
-    ui_fill_round_rect(renderer_, x, y, w, h, 7, bg);
-    ui_stroke_round_rect(renderer_, x, y, w, h, 7, out);
+    if (is_orig) {
+        ui_fill(renderer_, x, y, w, h, bg);
+        ui_fill(renderer_, x, y, w, 1, out);
+    } else {
+        ui_fill_round_rect(renderer_, x, y, w, h, 7, bg);
+        ui_stroke_round_rect(renderer_, x, y, w, h, 7, out);
+    }
 
     auto bind_icon = [](PspBindId id) -> ButtonIcon {
         switch (id) {
@@ -300,9 +298,10 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         // full-width deep blood-velvet translucent strip, crimson/gold double hairline,
         // overlapping top-left speaker tab, and bottom-center pulsing advance cursor.
         bw = kScreenW;
-        bh = (prefs.size == BoxSizeId::Compact) ? 66 : ((prefs.size == BoxSizeId::Large) ? 98 : 84);
+        bh = (prefs.size == BoxSizeId::Compact) ? 68 : ((prefs.size == BoxSizeId::Large) ? 100 : 88);
         const int bx = 0;
-        const int by = kScreenH - bh - (prefs.show_quick_bar ? 14 : 0);
+        // Sit flush to the bottom edge so there is ZERO black gap beneath the textbox.
+        const int by = kScreenH - bh;
         const std::uint8_t bg_a =
             static_cast<std::uint8_t>(std::max(145, std::min(242, prefs.opacity_pct * 226 / 100)));
 
@@ -366,9 +365,10 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             }
         }
         if (show_advance_prompt) {
-            // Centered bouncing prompt matching PC printX1=380/800
+            // Centered bouncing prompt above the quick bar (if visible)
             const int ax = kScreenW / 2;
-            const int ay = by + bh - 8 + static_cast<int>(std::sin(elapsed * 5.0f) * 1.6f);
+            const int ay_base = by + bh - (prefs.show_quick_bar ? 21 : 8);
+            const int ay = ay_base + static_cast<int>(std::sin(elapsed * 5.0f) * 1.5f);
             ui_draw_diamond(r, ax, ay, 4, {228, 56, 76, 250});
             ui_draw_diamond(r, ax, ay, 2, {252, 214, 132, 240});
         }
@@ -465,29 +465,42 @@ void VnEngine::render(float elapsed, bool paused) {
     }
     const int bg_margin = (cam_dx != 0 || cam_dy != 0) ? 16 : 0;
 
+    // Gore Screaming Show is natively 800x600 (4:3): render centered at 362x272
+    // so BGs/CGs never stretch horizontally on the 16:9 PSP screen.
+    constexpr int kStageW = 362;
+    constexpr int kStageX = (kScreenW - kStageW) / 2;
     auto draw_bg_layer = [&](SDL_Texture *tex, bool is_solid, SDL_Color solid, std::uint8_t alpha) {
-        SDL_Rect full{-bg_margin + cam_dx, -bg_margin + cam_dy, kScreenW + bg_margin * 2,
-                      kScreenH + bg_margin * 2};
+        SDL_Rect stage{kStageX - bg_margin + cam_dx, -bg_margin + cam_dy, kStageW + bg_margin * 2,
+                       kScreenH + bg_margin * 2};
         if (!is_solid && tex != nullptr) {
             SDL_SetTextureAlphaMod(tex, alpha);
-            SDL_RenderCopy(renderer_, tex, nullptr, &full);
+            SDL_RenderCopy(renderer_, tex, nullptr, &stage);
         } else {
-            fill(renderer_, 0, 0, kScreenW, kScreenH, solid.r, solid.g, solid.b, alpha);
+            fill(renderer_, kStageX, 0, kStageW, kScreenH, solid.r, solid.g, solid.b, alpha);
         }
     };
 
     fill(renderer_, 0, 0, kScreenW, kScreenH, 0, 0, 0, 255);
 
     if (bg_fade_active_) {
-        const float t = (elapsed - bg_fade_start_) / std::max(0.05f, bg_fade_dur_);
-        if (t >= 1.0f) {
+        const float eff_dur = std::min(0.26f, std::max(0.06f, bg_fade_dur_));
+        const float raw_t = (elapsed - bg_fade_start_) / eff_dur;
+        if (raw_t >= 1.0f) {
             clear_prev_bg();
             if (!blackout_)
                 draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_, 255);
         } else {
-            const float clamped = std::max(0.f, t);
-            draw_bg_layer(prev_bg_texture_, prev_bg_is_solid_, prev_bg_solid_, 255);
-            draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_, static_cast<std::uint8_t>(clamped * 255.f));
+            const float c = std::max(0.f, std::min(1.f, raw_t));
+            const float e = c * c * (3.f - 2.f * c); // smoothstep crossfade
+            if (!blackout_) {
+                draw_bg_layer(prev_bg_texture_, prev_bg_is_solid_, prev_bg_solid_,
+                              static_cast<std::uint8_t>((1.f - e) * 255.f));
+                draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_,
+                              static_cast<std::uint8_t>(e * 255.f));
+            } else {
+                draw_bg_layer(prev_bg_texture_, prev_bg_is_solid_, prev_bg_solid_,
+                              static_cast<std::uint8_t>((1.f - e) * 255.f));
+            }
         }
     } else if (!blackout_) {
         draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_, 255);
@@ -540,22 +553,20 @@ void VnEngine::render(float elapsed, bool paused) {
             SDL_SetTextureAlphaMod(slot.texture, alpha);
             int cx = kScreenW / 2;
             if (active_count >= 2 && all_centered) {
-                // Auto-distribute simultaneous sprites cleanly side-by-side instead of overlapping!
+                // Auto-distribute simultaneous sprites cleanly inside the 4:3 (362px) stage!
                 if (active_count == 2) {
-                    cx = (visible_idx == 0) ? 148 : 332;
+                    cx = (visible_idx == 0) ? 176 : 304;
                 } else {
-                    const int span = 296;
+                    const int span = 228;
                     cx = (kScreenW - span) / 2 + (span * visible_idx) / std::max(1, active_count - 1);
                 }
             } else {
-                // Softly scale & clamp PC 800px offsets so extreme values (e.g. x=400) never clip off-screen.
+                // Softly scale & clamp PC 800px offsets inside the 4:3 stage.
                 const int clamped_x = std::max(-320, std::min(320, slot.x));
-                cx = kScreenW / 2 + (clamped_x * 145) / 320;
+                cx = kScreenW / 2 + (clamped_x * 110) / 320;
             }
-            // Extra safety guard for wide sprites near the left/right edges when 2+ characters share the
-            // stage.
             if (active_count >= 2) {
-                cx = std::max(96, std::min(kScreenW - 96, cx));
+                cx = std::max(118, std::min(kScreenW - 118, cx));
             }
             cx += cam_dx / 2;
             const int dst_y = kScreenH - slot.h + slot.bottom_pad + slot.y * kScreenH / 600 + cam_dy / 2;

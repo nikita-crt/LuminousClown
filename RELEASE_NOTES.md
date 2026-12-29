@@ -1,5 +1,16 @@
 # Luminous Clown Release Notes
 
+## v0.1.9
+
+- **Fixed `4:3` aspect ratio (`362×272` centered stage):** *Gore Screaming Show* is natively `800×600` (`4:3`); BGs, CGs, and multi-character sprite spreads now render at true `4:3` proportions centered on the `480×272` PSP screen with clean side pillarboxes (no horizontal stretching, zero re-extraction needed).
+- **Removed black gap below the `Original` textbox:** box now sits flush at the bottom edge (`by = kScreenH - bh`), and the bottom quick bar is themed in matching blood-velvet & antique-gold instead of the leftover blue pill.
+- **Redesigned choice menu (`render_choices()`):** crisp `342px` *Gore Screaming Show*-styled box fitted inside the `4:3` stage with gold/crimson selection bars.
+- **Smoothstep BG crossfades:** replaced harsh linear fading with smoothstep easing (`0.26s` max) and clean `blackout_` fade-out.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.8
 
 - Replaced the custom harlequin/tent XMB artwork with the **cohesive Luminous Series bunny branding** matching *Luminous Song* & *Luminous Muramasa*:
