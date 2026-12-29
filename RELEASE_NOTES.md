@@ -1,5 +1,15 @@
 # Luminous Clown Release Notes
 
+## v0.1.18
+
+- Restored real interactive **System-nnn `SELECT` (`0x22220006`) choice menus** in `tools/spt_compile.py` (previously `choices: 0` after `v0.1.11` skipped header jump-tables):
+  - Deduplicates header `SELECT` blocks by normalized first option (keeping the full option list) and re-inserts each choice directly before its matching dialogue branch line (`15` story choices restored across `01`, `02`, `03`, `04`, `akane`, `kiika`, `yuka`).
+  - Automatically skips `op1.spt`'s `"Watch the Prologue?"` menu so gameplay still opens cleanly into the prologue.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.17
 
 - **Massive PSP advance-speed fix (`_coalesce_beat_ops()` in `tools/spt_compile.py`):** System-nnn emits up to **26 back-to-back `OP_CG` / `OP_SE` / `OP_BGM` calls** between two dialogue lines (especially in `op1.spt`), forcing the PSP to synchronously decode dozens of discarded PNGs from Memory Stick on every `X` press. Coalescing keeps only the final effective CG, BGM, and sprites per beat (**26 → 1 decode per press**).

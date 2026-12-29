@@ -259,6 +259,10 @@ def compile_spt(
     def emit(op: int, *args: str) -> None:
         ops.append((op, [st.intern(str(a)) for a in args]))
 
+    def _norm_choice(s: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", s.lower())[:28]
+
+    deferred_choices: Dict[str, List[str]] = {}
     pos = 0
     while pos + 8 <= code_end:
         n = struct.unpack_from("<I", dec, pos)[0]
@@ -281,6 +285,12 @@ def compile_spt(
                 speaker, line = _split_speaker_and_line(raw_msg)
                 if not line:
                     continue
+                lk = _norm_choice(line)
+                if lk in deferred_choices:
+                    for opt in deferred_choices.pop(lk):
+                        emit(OP_ADD_SELECT, opt)
+                    emit(OP_START_SELECT)
+                    stats["choices"] += 1
                 emit(OP_TEXT, speaker, pending_voice, line)
                 emit(OP_HITRET, str(hitret_id))
                 hitret_id += 1
@@ -294,17 +304,19 @@ def compile_spt(
         # System-nnn places prologue route/debug SELECT jump-tables at the very top of each SPT
         # before any real dialogue line; skip them until the scenario has actually started.
         if cmd == 6 and sub == 0x22220006 and len(w) >= 5:
-            if stats["lines"] == 0:
-                continue
             cnt = min(w[3], len(w) - 4, 8)
+            opts = [clean_str(strs[w[4 + j]]) for j in range(cnt) if 0 <= w[4 + j] < len(strs)]
+            opts = [o for o in opts if o]
+            if stats["lines"] == 0:
+                if len(opts) >= 2:
+                    ck = _norm_choice(opts[0])
+                    if ck and (ck not in deferred_choices or len(opts) > len(deferred_choices[ck])):
+                        deferred_choices[ck] = opts
+                continue
             added = 0
-            for j in range(cnt):
-                si = w[4 + j]
-                if 0 <= si < len(strs):
-                    opt = clean_str(strs[si])
-                    if opt:
-                        emit(OP_ADD_SELECT, opt)
-                        added += 1
+            for opt in opts:
+                emit(OP_ADD_SELECT, opt)
+                added += 1
             if added > 0:
                 emit(OP_START_SELECT)
                 stats["choices"] += 1
