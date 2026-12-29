@@ -1,5 +1,13 @@
 # Luminous Clown Release Notes
 
+## v0.1.6
+
+- Fixed GitHub Actions Windows & Linux PyInstaller packaging (`tools/gpk_extract.py`, `tools/spt_compile.py`, `tools/build_clown_data.py` replacing leftover `LuminousBlack` `--add-data` entries in `.github/workflows/build.yml` and `packaging/appimage/build.sh`) so GitHub Releases publish cleanly and **Luminous Hub** resolves `LuminousClown` with no `Error`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.5
 
 - Added bespoke original dark-carnival XMB & launcher branding for **Luminous Clown** (zero copyrighted game assets):

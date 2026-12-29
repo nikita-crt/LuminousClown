@@ -88,10 +88,9 @@ PY="${PYTHON:-python3}"
   --specpath "$SETUP_STAGE" \
   --collect-data certifi \
   --collect-all imageio_ffmpeg \
-  --add-data "$ROOT/tools/a98_extract.py:." \
-  --add-data "$ROOT/tools/edt_decode.py:." \
-  --add-data "$ROOT/tools/hgo_compile.py:." \
-  --add-data "$ROOT/tools/build_black_data.py:." \
+  --add-data "$ROOT/tools/gpk_extract.py:." \
+  --add-data "$ROOT/tools/spt_compile.py:." \
+  --add-data "$ROOT/tools/build_clown_data.py:." \
   --add-data "$ROOT/tools/pack_pak.py:." \
   --add-data "$ROOT/tools/setup_base.py:." \
   --add-data "$ROOT/assets/logo_120.png:." \

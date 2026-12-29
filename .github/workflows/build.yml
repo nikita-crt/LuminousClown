@@ -97,10 +97,9 @@ jobs:
             --icon assets/logo.ico `
             --collect-data certifi `
             --collect-all imageio_ffmpeg `
-            --add-data "tools/a98_extract.py;." `
-            --add-data "tools/edt_decode.py;." `
-            --add-data "tools/hgo_compile.py;." `
-            --add-data "tools/build_black_data.py;." `
+            --add-data "tools/gpk_extract.py;." `
+            --add-data "tools/spt_compile.py;." `
+            --add-data "tools/build_clown_data.py;." `
             --add-data "tools/pack_pak.py;." `
             --add-data "tools/setup_base.py;." `
             --add-data "assets/logo_120.png;." `
