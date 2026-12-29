@@ -33,6 +33,11 @@ OP_CHANGE = 12
 OP_ADD_SELECT = 16
 OP_START_SELECT = 17
 OP_FLASH = 22
+OP_CAMERA = 27
+OP_TONE = 28
+OP_SHAKE = 32
+OP_ZOOM = 33
+OP_TRANSITION = 35
 
 SAFE_LEAD = "abdefghijklmnopqrstuvwxyz"  # excludes 'c' for 4-char char_slot_key()
 ASSET_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]+$")
@@ -168,16 +173,22 @@ def _coalesce_beat_ops(ops: List[Tuple[int, List[int]]]) -> List[Tuple[int, List
         if not beat:
             return
         last_cg: Optional[Tuple[int, List[int]]] = None
-        last_cg_idx = -1
+        last_cg_arg: Optional[int] = None
+        cg_seq: List[Tuple[int, List[int]]] = []
         last_bgm: Optional[Tuple[int, List[int]]] = None
         last_chars: Dict[int, Tuple[int, List[int]]] = {}
         seen_se: Set[int] = set()
+        seen_fx: Set[int] = set()
         other: List[Tuple[int, List[int]]] = []
         for idx, (op, args) in enumerate(beat):
-            if op == OP_CG:
+            if op == OP_CG and args:
+                # Deduplicate consecutive identical OP_CG while preserving distinct prologue beats.
+                if args[0] != last_cg_arg:
+                    if len(cg_seq) >= 3:
+                        cg_seq.pop(0)
+                    cg_seq.append((op, args))
+                    last_cg_arg = args[0]
                 last_cg = (op, args)
-                last_cg_idx = idx
-                # A newer BG/CG clears earlier sprites in this same beat
                 last_chars.clear()
             elif op == OP_CLEAR_CHAR:
                 if not last_chars:
@@ -191,11 +202,15 @@ def _coalesce_beat_ops(ops: List[Tuple[int, List[int]]]) -> List[Tuple[int, List
                 if args[0] not in seen_se and len(seen_se) < 2:
                     seen_se.add(args[0])
                     other.append((op, args))
+            elif op in (OP_FLASH, OP_BLACKOUT, OP_SHAKE, OP_ZOOM, OP_TRANSITION, OP_CAMERA, OP_TONE):
+                if op not in seen_fx:
+                    seen_fx.add(op)
+                    other.append((op, args))
             else:
                 other.append((op, args))
         if last_cg is not None:
             out.append((OP_CLEAR_CHAR, []))
-            out.append(last_cg)
+            out.extend(cg_seq)
         if last_bgm is not None:
             out.append(last_bgm)
         for ch_op in last_chars.values():
@@ -365,17 +380,41 @@ def compile_spt(
             emit(OP_CLEAR_CHAR, "")
             continue
 
-        # Screen flash / fade (0x33330013, argc=6, 0, 54, frames, R, G, B)
-        if sub_lo == 0x0013 and len(w) >= 10 and w[3] == 6 and w[5] == 54:
-            frames = max(6, min(90, w[6]))
-            ms = str(frames * 16)
-            cr, cg, cb = w[7] & 0xFF, w[8] & 0xFF, w[9] & 0xFF
-            if cr == 0 and cg == 0 and cb == 0:
-                emit(OP_BLACKOUT, ms)
-            elif cr >= 200 and cg >= 200 and cb >= 200:
-                emit(OP_FLASH, "white", ms)
-            else:
-                emit(OP_FLASH, "red" if cr > cg + 40 else "white", ms)
+        # Screen FX & transitions (0x33330013, argc, layer, mode, ...)
+        if sub_lo == 0x0013 and len(w) >= 6:
+            argc = w[3]
+            mode = w[5]
+            if argc == 6 and mode == 54 and len(w) >= 10:
+                frames = max(6, min(90, w[6]))
+                ms = str(frames * 16)
+                cr, cg, cb = w[7] & 0xFF, w[8] & 0xFF, w[9] & 0xFF
+                if cr == 0 and cg == 0 and cb == 0:
+                    emit(OP_BLACKOUT, ms)
+                elif cr >= 200 and cg >= 200 and cb >= 200:
+                    emit(OP_FLASH, "white", ms)
+                else:
+                    emit(OP_FLASH, "red" if cr > cg + 40 else "white", ms)
+            elif mode in (10, 11) and len(w) >= 10:
+                frames = max(6, min(90, w[6]))
+                ms = str(frames * 16)
+                cr, cg, cb = w[7] & 0xFF, w[8] & 0xFF, w[9] & 0xFF
+                if cr == 0 and cg == 0 and cb == 0:
+                    emit(OP_BLACKOUT, ms)
+                else:
+                    emit(OP_FLASH, "red" if cr > cg + 40 else "white", ms)
+            elif mode == 65 and len(w) >= 13:
+                frames = max(8, min(180, w[6]))
+                sx0 = max(60, min(200, w[9]))
+                sx1 = max(60, min(200, w[11]))
+                if sx0 != sx1:
+                    emit(OP_ZOOM, str(sx0), str(sx1), str(frames * 16))
+            elif mode == 27 and len(w) >= 7:
+                emit(OP_TRANSITION, "mosaic", "480")
+            elif mode in (55, 29) and len(w) >= 7:
+                emit(OP_TRANSITION, "noise", "420")
+            elif mode == 17 and len(w) >= 7:
+                frames = max(12, min(90, w[6]))
+                emit(OP_TRANSITION, "slide_l", str(frames * 16))
             continue
 
         # Load picture / BG / CG / sprite (0x33330015, layer, str_idx)

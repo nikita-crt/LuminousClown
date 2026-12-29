@@ -1,5 +1,20 @@
 # Luminous Clown Release Notes
 
+## v0.1.24
+
+- **Mapped real System-nnn `0x33330013` FX opcodes in `tools/spt_compile.py`:**
+  - Mode `10`/`11`: fade/flash (`OP_BLACKOUT` / `OP_FLASH`).
+  - Mode `65`: layer zoom (`OP_ZOOM`).
+  - Mode `27`: mosaic transition (`OP_TRANSITION("mosaic")`).
+  - Mode `55`/`29`: noise/wipe transition (`OP_TRANSITION("noise")`).
+  - Mode `17`: horizontal slide transition (`OP_TRANSITION("slide_l")`).
+- **Preserved distinct prologue `OP_CG` beats** (up to 3 per beat) in `_coalesce_beat_ops()` while deduplicating consecutive identical frames and throttling repeated FX per beat so PSP performance stays snappy.
+- Synced `kVersion` and `APP_VERSION` to **`0.1.24`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.23
 
 - **Performance optimization from `PERF_OPTIMIZATION_PROTOCOL.md` (`src/vn_engine.cpp`):**
