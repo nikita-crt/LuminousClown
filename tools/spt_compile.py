@@ -232,7 +232,11 @@ def compile_spt(
             continue
 
         # Choice menu (cmd=6, 0x22220006, count, str_idx_0, str_idx_1, ...)
+        # System-nnn places prologue route/debug SELECT jump-tables at the very top of each SPT
+        # before any real dialogue line; skip them until the scenario has actually started.
         if cmd == 6 and sub == 0x22220006 and len(w) >= 5:
+            if stats["lines"] == 0:
+                continue
             cnt = min(w[3], len(w) - 4, 8)
             added = 0
             for j in range(cnt):
