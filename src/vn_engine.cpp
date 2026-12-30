@@ -767,7 +767,7 @@ void VnEngine::set_char(const std::string &name, int x, int y, int order, bool a
             slot.x = eff_x;
             slot.y = eff_y;
             slot.order = order;
-            std::sort(chars_.begin(), chars_.end(),
+            std::stable_sort(chars_.begin(), chars_.end(),
                       [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
             return;
         }
@@ -803,14 +803,14 @@ void VnEngine::set_char(const std::string &name, int x, int y, int order, bool a
                 SDL_DestroyTexture(slot.texture);
             slot = CharSlot{key,    tex,   eff_x, eff_y, w,     h,    bottom_pad, order,
                             fade_t, eff_x, eff_y, eff_x, eff_y, -1.f, 0.5f,       false};
-            std::sort(chars_.begin(), chars_.end(),
+            std::stable_sort(chars_.begin(), chars_.end(),
                       [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
             return;
         }
     }
     chars_.push_back(
         CharSlot{key, tex, x, y, w, h, bottom_pad, order, fade_t, x, y, x, y, -1.f, 0.5f, false});
-    std::sort(chars_.begin(), chars_.end(),
+    std::stable_sort(chars_.begin(), chars_.end(),
               [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
 }
 
