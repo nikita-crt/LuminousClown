@@ -19,6 +19,8 @@ Bring your legal PC copy of **Gore Screaming Show** (Black Cyc `GPK` / `SPT`) to
 >
 > *Gore Screaming Show* is an adult visual novel (**18+ / NSFW**) containing graphic violence, gore, disturbing horror imagery, and mature themes.
 >
+**Supported PC version:** *Gore Screaming Show* — PC JAST USA Windows edition (Black Cyc System-nnn `.GPK` / `.SPT`).
+
 > This repository contains **ZERO copyrighted, NSFW, or explicit game content** — only original MIT-licensed engine code, conversion tools, open-source fonts, documentation, and original branding. You must supply your own legally obtained PC copy to build and run it.
 
 ---
