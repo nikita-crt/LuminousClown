@@ -63,7 +63,18 @@ Rgba character_dialogue_color(const std::string &speaker, bool dark_bg, Rgba fal
     return fallback;
 }
 
+SDL_Texture *g_clown_mos_tex = nullptr;
+SDL_Renderer *g_clown_mos_ren = nullptr;
+
 } // namespace
+
+void VnEngine::clear_render_fx_textures() {
+    if (g_clown_mos_tex != nullptr) {
+        SDL_DestroyTexture(g_clown_mos_tex);
+        g_clown_mos_tex = nullptr;
+        g_clown_mos_ren = nullptr;
+    }
+}
 
 void VnEngine::render_choices(float elapsed) const {
     (void)elapsed;
@@ -443,7 +454,9 @@ void VnEngine::render(float elapsed, bool paused) {
 
     // Smooth camera pan offset
     int cam_dx = cam_to_x_, cam_dy = cam_to_y_;
-    if (cam_start_ >= 0.f) {
+    if (cam_start_ != -1.f) {
+        if (cam_start_ < 0.f)
+            cam_start_ = elapsed;
         const float ct = (elapsed - cam_start_) / std::max(0.05f, cam_dur_);
         if (ct >= 1.0f)
             cam_start_ = -1.f;
@@ -454,8 +467,8 @@ void VnEngine::render(float elapsed, bool paused) {
         }
     }
     float cam_zoom = cam_zoom_to_;
-    if (textbox_prefs_.screen_effects && cam_zoom_start_ >= 0.f) {
-        if (cam_zoom_start_ == 0.f)
+    if (textbox_prefs_.screen_effects && cam_zoom_start_ != -1.f) {
+        if (cam_zoom_start_ < 0.f || cam_zoom_start_ == 0.f)
             cam_zoom_start_ = elapsed;
         const float zt = (elapsed - cam_zoom_start_) / std::max(0.08f, cam_zoom_dur_);
         if (zt >= 1.0f) {
@@ -507,6 +520,8 @@ void VnEngine::render(float elapsed, bool paused) {
 
     if (bg_fade_active_) {
         const float eff_dur = std::min(0.26f, std::max(0.06f, bg_fade_dur_));
+        if (bg_fade_start_ < 0.f)
+            bg_fade_start_ = elapsed;
         const float raw_t = (elapsed - bg_fade_start_) / eff_dur;
         if (raw_t >= 1.0f) {
             clear_prev_bg();
@@ -549,12 +564,16 @@ void VnEngine::render(float elapsed, bool paused) {
                 continue;
             }
             std::uint8_t alpha = 255;
-            if (textbox_prefs_.screen_effects && slot.fade_start >= 0.f) {
+            if (textbox_prefs_.screen_effects && slot.fade_start != -1.f) {
+                if (slot.fade_start < 0.f)
+                    slot.fade_start = elapsed;
                 const float ct = (elapsed - slot.fade_start) / std::max(0.06f, char_fade_dur);
                 if (ct < 1.f)
                     alpha = static_cast<std::uint8_t>(std::max(0.f, ct) * 255.f);
             }
-            if (slot.move_start >= 0.f) {
+            if (slot.move_start != -1.f) {
+                if (slot.move_start < 0.f)
+                    slot.move_start = elapsed;
                 const float mt = (elapsed - slot.move_start) / std::max(0.05f, slot.move_dur);
                 if (mt >= 1.0f) {
                     slot.x = slot.move_to_x;
@@ -608,6 +627,8 @@ void VnEngine::render(float elapsed, bool paused) {
     }
 
     if (flash_active_) {
+        if (flash_start_ < 0.f)
+            flash_start_ = elapsed;
         const float ft = (elapsed - flash_start_) / std::max(0.05f, flash_dur_);
         if (ft >= 1.0f)
             flash_active_ = false;
@@ -643,11 +664,52 @@ void VnEngine::render(float elapsed, bool paused) {
                     const int x0 = (trans_kind_ == "slide_r") ? kStageX : (kStageX + kStageW - w);
                     fill(renderer_, x0, 0, w, kScreenH, 0, 0, 0, 230);
                 } else {
-                    // noise / mosaic / circle fallback
-                    for (int sy = 0; sy < kScreenH; sy += 6) {
-                        const int hsh = static_cast<int>((sy * 31 + static_cast<int>(elapsed * 47.f)) % 17);
-                        if (hsh < 7)
-                            fill(renderer_, kStageX, sy, kStageW, 3, 12, 8, 10, ma);
+                    // GU-aligned 32x18 streaming mosaic/noise mask (1 draw call instead of 46 rects!)
+                    constexpr int kMW = 32, kMH = 18;
+                    static std::uint8_t s_mos_thr[kMW * kMH];
+                    static bool s_mos_init = false;
+                    if (!s_mos_init) {
+                        std::uint32_t h = 0x51F73Au;
+                        for (int idx = 0; idx < kMW * kMH; ++idx) {
+                            h ^= h << 13;
+                            h ^= h >> 17;
+                            h ^= h << 5;
+                            s_mos_thr[idx] = static_cast<std::uint8_t>(h & 0xFFu);
+                        }
+                        s_mos_init = true;
+                    }
+                    if (g_clown_mos_tex != nullptr && g_clown_mos_ren != renderer_) {
+                        SDL_DestroyTexture(g_clown_mos_tex);
+                        g_clown_mos_tex = nullptr;
+                    }
+                    if (g_clown_mos_tex == nullptr) {
+                        g_clown_mos_tex = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888,
+                                                            SDL_TEXTUREACCESS_STREAMING, kMW, kMH);
+                        if (g_clown_mos_tex != nullptr) {
+                            SDL_SetTextureBlendMode(g_clown_mos_tex, SDL_BLENDMODE_BLEND);
+                            SDL_SetTextureScaleMode(g_clown_mos_tex, SDL_ScaleModeNearest);
+                            g_clown_mos_ren = renderer_;
+                        }
+                    }
+                    if (g_clown_mos_tex != nullptr) {
+                        void *pixels = nullptr;
+                        int pitch = 0;
+                        if (SDL_LockTexture(g_clown_mos_tex, nullptr, &pixels, &pitch) == 0) {
+                            const float thresh = (1.0f - env) * 1.15f;
+                            for (int my = 0; my < kMH; ++my) {
+                                auto *row = reinterpret_cast<std::uint32_t *>(
+                                    static_cast<std::uint8_t *>(pixels) + my * pitch);
+                                for (int mx = 0; mx < kMW; ++mx) {
+                                    const float cell = static_cast<float>(s_mos_thr[my * kMW + mx]) / 255.f;
+                                    const float af = std::max(0.f, std::min(1.f, (cell - thresh + 0.25f) * 4.0f));
+                                    const std::uint8_t a = static_cast<std::uint8_t>(af * static_cast<float>(ma));
+                                    row[mx] = (static_cast<std::uint32_t>(a) << 24) | 0x000C080Au;
+                                }
+                            }
+                            SDL_UnlockTexture(g_clown_mos_tex);
+                        }
+                        SDL_Rect dst{kStageX, 0, kStageW, kScreenH};
+                        SDL_RenderCopy(renderer_, g_clown_mos_tex, nullptr, &dst);
                     }
                 }
             }
@@ -683,7 +745,8 @@ void VnEngine::render(float elapsed, bool paused) {
         !skip_mode_) {
         cps = std::max(14.f, static_cast<float>(line_.size()) / (last_voice_dur_sec_ * 0.90f));
     }
-    if (!paused && waiting_ && !line_fully_shown_ && cps > 0.f) {
+    const bool in_transition = (bg_fade_active_ || trans_active_);
+    if (!paused && !in_transition && waiting_ && !line_fully_shown_ && cps > 0.f) {
         if (line_start_elapsed_ < 0.f)
             line_start_elapsed_ = elapsed;
         const float dt = std::max(0.f, elapsed - line_start_elapsed_);
@@ -694,7 +757,7 @@ void VnEngine::render(float elapsed, bool paused) {
         } else {
             vis_chars = calc;
         }
-    } else if (!paused && waiting_ && line_fully_shown_ && line_done_elapsed_ < 0.f) {
+    } else if (!paused && !in_transition && waiting_ && line_fully_shown_ && line_done_elapsed_ < 0.f) {
         line_done_elapsed_ = elapsed;
     }
 
@@ -702,7 +765,7 @@ void VnEngine::render(float elapsed, bool paused) {
     // and waits for active voice lines to finish before starting the reading pause!
     const float raw_auto = auto_mode_delay_sec(textbox_prefs_.auto_speed);
     const float auto_delay = auto_mode_ ? (raw_auto > 0.f ? raw_auto : 2.6f) : raw_auto;
-    if (!paused && auto_mode_ && auto_delay > 0.f && waiting_ && line_fully_shown_ && !choosing_ &&
+    if (!paused && !in_transition && auto_mode_ && auto_delay > 0.f && waiting_ && line_fully_shown_ && !choosing_ &&
         !backlog_open_) {
         if (textbox_prefs_.auto_wait_voice && is_voice_playing()) {
             // Keep resetting the post-voice pause clock until the voice line finishes speaking.
@@ -712,7 +775,7 @@ void VnEngine::render(float elapsed, bool paused) {
             run_until_pause();
             // Prevent 1-frame flash of the new line using the previous line's vis_chars.
             vis_chars = line_fully_shown_ ? line_.size() : 0u;
-            if (++lines_since_autosave_ >= 10) {
+            if (++lines_since_autosave_ >= 25) {
                 lines_since_autosave_ = 0;
                 save_progress();
             }
@@ -722,7 +785,6 @@ void VnEngine::render(float elapsed, bool paused) {
     const UiTheme &theme = (active_theme_ != nullptr)
                                ? *active_theme_
                                : get_theme(light_theme_ ? ThemeId::SoraSky8Bit : ThemeId::NightRabbit);
-    const bool in_transition = (bg_fade_active_ || trans_active_);
     if (!in_transition) {
         draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
                             waiting_ && line_fully_shown_, ended_, vis_chars);
@@ -758,6 +820,5 @@ void VnEngine::render(float elapsed, bool paused) {
         st.draw_center(14 + tw / 2, 11, toast_msg_, {255, 255, 255, 255}, 10, FontKind::Body);
     }
 }
-
 
 } // namespace lr
