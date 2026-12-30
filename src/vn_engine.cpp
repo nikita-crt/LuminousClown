@@ -182,34 +182,7 @@ bool read_save_file(const std::string &path, SaveState &out) {
     return true;
 }
 
-Rgba character_dialogue_color(const std::string &speaker, bool dark_bg, Rgba fallback) {
-    if (speaker.empty())
-        return fallback;
-    const std::string s = lower_str(speaker);
-    if (s.find("minase") != std::string::npos)
-        return dark_bg ? Rgba{244, 226, 186, 255} : Rgba{112, 82, 28, 255};
-    if (s.find("imari") != std::string::npos)
-        return dark_bg ? Rgba{252, 206, 182, 255} : Rgba{148, 72, 42, 255};
-    if (s.find("kitami") != std::string::npos)
-        return dark_bg ? Rgba{236, 198, 246, 255} : Rgba{114, 48, 134, 255};
-    if (s.find("takashiro") != std::string::npos)
-        return dark_bg ? Rgba{255, 202, 196, 255} : Rgba{152, 54, 48, 255};
-    if (s.find("saeki") != std::string::npos)
-        return dark_bg ? Rgba{208, 226, 252, 255} : Rgba{42, 78, 138, 255};
-    if (s.find("shiraki") != std::string::npos)
-        return dark_bg ? Rgba{204, 238, 212, 255} : Rgba{42, 112, 68, 255};
-    if (s.find("yukiko") != std::string::npos)
-        return dark_bg ? Rgba{248, 214, 228, 255} : Rgba{138, 62, 92, 255};
-    if (s.find("nonogusa") != std::string::npos)
-        return dark_bg ? Rgba{216, 236, 248, 255} : Rgba{44, 96, 128, 255};
-    if (s.find("kobayashi") != std::string::npos || s.find("inoue") != std::string::npos ||
-        s.find("ito") != std::string::npos)
-        return dark_bg ? Rgba{232, 222, 198, 255} : Rgba{92, 78, 48, 255};
-    return fallback;
-}
-
-// Yosuga no Sora sprite IDs are "c<char><outfit>_<expr><size>" (e.g. ca01_01m, ca02_01l).
-// Matching on the 2-char character code prevents old outfits/poses from sticking underneath.
+// Gore Screaming Show sprite IDs use a 4-char slot prefix from ascii_stem().
 std::string char_slot_key(const std::string &name) {
     if (name.size() >= 2 && name[0] == 'c' && std::isalpha(static_cast<unsigned char>(name[1]))) {
         return name.substr(0, 2);
@@ -217,27 +190,7 @@ std::string char_slot_key(const std::string &name) {
     return name.substr(0, std::min<std::size_t>(4, name.size()));
 }
 
-// Map Yosuga no Sora Japanese script names (used in CLEAR_CHAR / MOVE) to 2-char sprite prefixes.
 std::string resolve_char_slot_key(const std::string &id) {
-    static const struct {
-        const char *jp;
-        const char *prefix;
-    } kJpMap[] = {
-        {"\xE7\xA9\xB9", "ca"},                         // 穹 (Sora)
-        {"\xE5\xA5\x88\xE7\xB7\x92", "cb"},             // 奈緒 (Nao)
-        {"\xE7\x91\x9B", "cc"},                         // 瑛 (Akira)
-        {"\xE4\xB8\x80\xE8\x91\x89", "cd"},             // 一葉 (Kazuha)
-        {"\xE5\x88\x9D\xE4\xBD\xB3", "ce"},             // 初佳 (Motoka)
-        {"\xE4\xBA\xAE\xE5\xB9\xB3", "cf"},             // 亮平 (Ryouhei)
-        {"\xE3\x82\x84\xE3\x81\xB2\xE3\x82\x8D", "cg"}, // やひろ (Yahiro)
-        {"\xE6\xA2\xA2", "ch"},                         // 梢 (Kozue / Class Rep)
-        {"\xE9\x9A\x86\xE4\xB9\x8B", "cj"},             // 隆之 (Yamanashi)
-        {"\xE7\xB9\x81\xE6\xB2\xBB", "ck"},             // 繁治 (Kazuha's Father)
-    };
-    for (const auto &m : kJpMap) {
-        if (id == m.jp)
-            return m.prefix;
-    }
     return char_slot_key(lower_str(id));
 }
 
@@ -716,7 +669,8 @@ void VnEngine::set_bg(const std::string &name, bool allow_fade) {
         return;
 
     auto start_bg_fade = [&]() {
-        if (!allow_fade || !textbox_prefs_.screen_effects || skip_mode_ || vram_released_) {
+        if (!allow_fade || !textbox_prefs_.screen_effects || skip_mode_ || vram_released_ ||
+            chars_.size() >= 3u) {
             clear_prev_bg();
             return;
         }
@@ -755,6 +709,10 @@ void VnEngine::set_bg(const std::string &name, bool allow_fade) {
     bg_is_solid_ = false;
     bg_name_ = key;
     blackout_ = false;
+    cam_zoom_from_ = cam_zoom_to_ = 1.f;
+    cam_zoom_start_ = -1.f;
+    cam_from_x_ = cam_from_y_ = cam_to_x_ = cam_to_y_ = 0;
+    cam_start_ = -1.f;
 }
 
 void VnEngine::set_char(const std::string &name, int x, int y, int order, bool allow_fade) {
@@ -858,7 +816,11 @@ void VnEngine::set_camera(int x, int y, int time_ms) {
 }
 
 void VnEngine::set_tone(const std::string &tone_type) {
-    tone_type_ = lower_str(tone_type);
+    const std::string t = lower_str(tone_type);
+    if (t.empty() || t == "none" || t == "off" || t == "normal")
+        tone_type_.clear();
+    else
+        tone_type_ = t;
 }
 
 void VnEngine::clear_chars(const std::string &id) {

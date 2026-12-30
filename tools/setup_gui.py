@@ -43,7 +43,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.29"
+APP_VERSION = "0.1.30"
 GITHUB_REPO = "nikita-crt/LuminousClown"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -233,14 +233,14 @@ def diagnose_install(target_dir: Path) -> list[tuple[str, str, str]]:
     checks.append(("OK" if eboot.is_file() else "MISS", "EBOOT.PBP (PSP)",
                    f"Found ({eboot.stat().st_size / 1048576:.1f} MB)" if eboot.is_file() else "Not found (optional for PC play)"))
     sc_n = _count_files(data_dir / "scripts", (".lrvn",))
-    checks.append(("OK" if sc_n >= 11 else "WARN", "Story scripts", f"{sc_n} / 11 compiled .lrvn scenes"))
+    checks.append(("OK" if sc_n >= 16 else "WARN", "Story scripts", f"{sc_n} / 16 compiled .lrvn scenes"))
     bg_n = _count_files(data_dir / "bg", (".png",))
-    checks.append(("OK" if bg_n >= 600 else "WARN", "Backgrounds & CGs", f"{bg_n} images in data/bg/"))
+    checks.append(("OK" if bg_n >= 700 else "WARN", "Backgrounds & CGs", f"{bg_n} images in data/bg/"))
     bgm_n = _count_files(data_dir / "bgm", (".ogg",))
     se_n = _count_files(data_dir / "se", (".ogg",))
-    checks.append(("OK" if bgm_n >= 20 and se_n >= 20 else "WARN", "BGM & SFX audio", f"{bgm_n} music tracks · {se_n} SFX"))
+    checks.append(("OK" if bgm_n >= 40 and se_n >= 100 else "WARN", "BGM & SFX audio", f"{bgm_n} music tracks · {se_n} SFX"))
     vc = _read_lrpk_count(data_dir / "voice.pak")
-    checks.append(("OK" if (vc and vc >= 7000) else "WARN", "Voices (voice.pak)",
+    checks.append(("OK" if (vc and vc >= 9000) else "WARN", "Voices (voice.pak)",
                    f"{vc:,} lines packed" if vc else "Not installed (optional)"))
     return checks
 
@@ -283,7 +283,7 @@ def run_conversion(
         log(f"Ready: {len(known_bgm)} BGM tracks ({n_titles} OST titles mapped).")
 
         progress(0.50, "Converting SE (vaw/se/*.vaw -> data/se/*.ogg)...")
-        known_se = bcd.build_se(base / "vaw" / "se", data_out / "se", tmp)
+        known_se = bcd.build_se(base / "vaw" / "se", data_out / "se", tmp, workers)
         log(f"Ready: {len(known_se)} sound effects.")
 
         known_voices: set[str] = set()

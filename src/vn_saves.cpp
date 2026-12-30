@@ -339,8 +339,6 @@ bool VnEngine::load_state_file(const std::string &path) {
                 final_tone = "crt";
             else if (fx == "crt_off" && final_tone == "crt")
                 final_tone.clear();
-        } else if (ins.opcode == OP_SET_VAR && !ins.args.empty()) {
-            exec_set_var(str(ins.args[0]));
         } else if (ins.opcode == OP_ADD_SELECT && !ins.args.empty()) {
             const std::string txt = to_ascii_safe(str(ins.args[0]));
             const std::string hint = ins.args.size() >= 2 ? to_ascii_safe(str(ins.args[1])) : std::string();

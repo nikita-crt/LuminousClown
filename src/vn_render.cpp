@@ -83,10 +83,10 @@ void VnEngine::render_choices(float elapsed) const {
         return;
     SoftText &st = soft_text();
     const int count = static_cast<int>(pending_choices_.size());
-    const int bw = 342; // fits cleanly inside the 4:3 (362px) stage
-    const int gap = 6;
-    const int x = (kScreenW - bw) / 2;
-    const int text_max_w = bw - 34;
+    constexpr int kStageW = 362;
+    constexpr int kStageX = (kScreenW - kStageW) / 2;
+    const int pad_x = 14;
+    const int text_max_w = kStageW - pad_x * 2 - 14;
 
     struct Layout {
         std::vector<std::string> lines;
@@ -100,65 +100,57 @@ void VnEngine::render_choices(float elapsed) const {
         const std::string &lbl = pending_choices_[static_cast<std::size_t>(i)].text;
         Layout &ly = layouts[static_cast<std::size_t>(i)];
         ly.font_sz = 11;
-        ly.line_h = 14;
+        ly.line_h = 13;
         ly.lines = st.wrap_px(lbl, text_max_w, ly.font_sz, FontKind::Body);
         if (ly.lines.size() > 1u) {
             ly.font_sz = 10;
-            ly.line_h = 13;
+            ly.line_h = 12;
             ly.lines = st.wrap_px(lbl, text_max_w, ly.font_sz, FontKind::Body);
         }
         if (ly.lines.empty())
             ly.lines.push_back(lbl);
-        const int max_lines = (count >= 3) ? 3 : 4;
-        if (static_cast<int>(ly.lines.size()) > max_lines) {
-            ly.lines.resize(static_cast<std::size_t>(max_lines));
-        }
-        ly.bh = std::max(26, 10 + static_cast<int>(ly.lines.size()) * ly.line_h);
-        total_h += ly.bh;
-        if (i > 0)
-            total_h += gap;
+        if (ly.lines.size() > 2u)
+            ly.lines.resize(2u);
+        ly.bh = std::max(18, 4 + static_cast<int>(ly.lines.size()) * ly.line_h);
+        total_h += ly.bh + 3;
     }
 
-    const int max_stack_h = kScreenH - 36;
-    int start_y = (232 - total_h) / 2;
-    if (start_y + total_h > max_stack_h)
-        start_y = max_stack_h - total_h;
-    if (start_y < 14)
-        start_y = 14;
+    // Authentic PC bottom panel ("Select Your Future") anchored inside the 4:3 stage.
+    const int panel_h = std::min(kScreenH - 24, total_h + 22);
+    const int panel_y = kScreenH - panel_h - (textbox_prefs_.show_quick_bar ? 15 : 2);
+    ui_fill(renderer_, kStageX, panel_y, kStageW, panel_h, {22, 16, 12, 212});
+    ui_fill(renderer_, kStageX, panel_y, kStageW, 1, {196, 148, 108, 210});
+    ui_fill(renderer_, kStageX, panel_y + 2, kStageW, 1, {146, 108, 76, 120});
+    ui_fill(renderer_, kStageX, panel_y + panel_h - 1, kStageW, 1, {196, 148, 108, 180});
 
-    ui_fill(renderer_, 0, 0, kScreenW, kScreenH, light_theme_ ? Rgba{18, 24, 46, 92} : Rgba{10, 4, 6, 132});
-    int cur_y = start_y;
+    // "Select Your Future" badge at top-left of panel (matching PC ta_meswin02)
+    ui_fill(renderer_, kStageX + 12, panel_y - 7, 114, 13, {36, 20, 14, 236});
+    ui_fill(renderer_, kStageX + 12, panel_y - 7, 114, 1, {226, 168, 114, 225});
+    st.draw_outlined(kStageX + 18, panel_y - 6, "Select Your Future", {252, 232, 204, 255}, {14, 8, 6, 255}, 9,
+                     FontKind::Title);
+
+    int cur_y = panel_y + 12;
     for (int i = 0; i < count; ++i) {
         const bool sel = (i == choice_sel_);
         const Layout &ly = layouts[static_cast<std::size_t>(i)];
-        const int y = cur_y;
-        const Rgba bg = sel ? Rgba{138, 24, 40, 242} : Rgba{22, 6, 11, 224};
-        const Rgba border = sel ? Rgba{238, 188, 96, 246} : Rgba{186, 48, 66, 188};
-        ui_fill(renderer_, x, y, bw, ly.bh, bg);
-        ui_stroke_round_rect(renderer_, x, y, bw, ly.bh, 0, border);
         if (sel) {
-            ui_fill(renderer_, x + 2, y + 2, 3, ly.bh - 4, {238, 188, 96, 245});
-            ui_fill(renderer_, x + bw - 5, y + 2, 3, ly.bh - 4, {238, 188, 96, 245});
+            ui_fill(renderer_, kStageX + 8, cur_y, kStageW - 16, ly.bh, {128, 34, 38, 185});
+            ui_fill(renderer_, kStageX + 8, cur_y, 3, ly.bh, {244, 194, 112, 245});
         }
-        const Rgba txt_c = sel ? Rgba{255, 250, 242, 255} : Rgba{232, 214, 210, 240};
-        const int block_h = static_cast<int>(ly.lines.size()) * ly.line_h;
-        int ty = y + (ly.bh - block_h) / 2;
+        const Rgba txt_c = sel ? Rgba{255, 248, 234, 255} : Rgba{228, 218, 210, 232};
+        const Rgba out_c{10, 6, 6, 255};
+        int ty = cur_y + (ly.bh - static_cast<int>(ly.lines.size()) * ly.line_h) / 2;
         for (const std::string &ln : ly.lines) {
-            st.draw_center(x + bw / 2, ty, ln, txt_c, ly.font_sz, FontKind::Body);
+            st.draw_outlined(kStageX + pad_x + 4, ty, ln, txt_c, out_c, ly.font_sz, FontKind::Body);
             ty += ly.line_h;
         }
-        cur_y += ly.bh + gap;
+        cur_y += ly.bh + 3;
     }
-
-    const int hint_y = std::min(kScreenH - 20, start_y + total_h + 8);
-    ui_fill(renderer_, kScreenW / 2 - 86, hint_y, 172, 16, {16, 5, 8, 215});
-    st.draw_center(kScreenW / 2, hint_y + 2, "Up/Down: Choose   Confirm: Pick", {240, 216, 178, 245}, 9,
-                   FontKind::Body);
 }
 
 void VnEngine::render_backlog() const {
     SoftText &st = soft_text();
-    const Rgba bg = light_theme_ ? Rgba{255, 250, 248, 242} : Rgba{24, 7, 12, 244};
+    const Rgba bg = light_theme_ ? Rgba{255, 250, 248, 244} : Rgba{22, 8, 12, 244};
     const Rgba outer = light_theme_ ? Rgba{188, 36, 56, 228} : Rgba{216, 52, 74, 224};
     const Rgba inner = light_theme_ ? Rgba{198, 118, 126, 150} : Rgba{228, 174, 86, 118};
     const Rgba title_c = light_theme_ ? Rgba{168, 28, 46, 255} : Rgba{248, 206, 124, 255};
@@ -167,19 +159,19 @@ void VnEngine::render_backlog() const {
     const Rgba line_c = light_theme_ ? Rgba{198, 118, 126, 178} : Rgba{178, 44, 62, 156};
     const Rgba sel_bg = light_theme_ ? Rgba{246, 222, 222, 224} : Rgba{104, 22, 34, 224};
 
-    ui_draw_double_card(renderer_, 12, 10, kScreenW - 24, kScreenH - 20, 12, bg, outer, inner,
-                        {14, 16, 36, 95});
-    ui_draw_ribbon_bow(renderer_, 32, 25, title_c,
-                       light_theme_ ? Rgba{255, 255, 255, 255} : Rgba{255, 248, 232, 255});
-    st.draw(46, 16, "Backlog", title_c, 15, FontKind::Title);
-    ui_draw_prompt_bar(renderer_, 206, 25,
-                       {
-                           {ButtonIcon::Dpad, "Select"},
-                           {ButtonIcon::Cross, "Jump/Voice"},
-                           {ButtonIcon::Circle, "Close"},
-                       },
-                       muted_c, 10, 12);
-    ui_draw_lace_divider(renderer_, 24, 37, kScreenW - 48, line_c, outer);
+    // Fast flat-rect frame (<30 draw calls/frame instead of 668 DrawPoint/FillRect storm on PSP GU!)
+    constexpr int bx = 12, by = 10, bw = kScreenW - 24, bh = kScreenH - 20;
+    ui_fill(renderer_, bx, by, bw, bh, bg);
+    ui_fill(renderer_, bx, by, bw, 2, outer);
+    ui_fill(renderer_, bx, by + bh - 2, bw, 2, outer);
+    ui_fill(renderer_, bx, by, 2, bh, outer);
+    ui_fill(renderer_, bx + bw - 2, by, 2, bh, outer);
+    ui_fill(renderer_, bx + 4, by + 4, bw - 8, 1, inner);
+    ui_fill(renderer_, bx + 4, by + bh - 5, bw - 8, 1, inner);
+
+    st.draw(26, 16, "Backlog", title_c, 15, FontKind::Title);
+    st.draw(198, 20, "D-Pad: Select   X: Jump/Voice   O: Close", muted_c, 9, FontKind::Body);
+    ui_fill(renderer_, 24, 37, kScreenW - 48, 1, line_c);
 
     if (backlog_.empty()) {
         st.draw_center(kScreenW / 2, 122, "No dialogue lines yet.", muted_c, 12, FontKind::Body);
@@ -196,20 +188,20 @@ void VnEngine::render_backlog() const {
         const auto lines = st.wrap_px(e.line, kScreenW - 78, 11, FontKind::Body);
         const int shown_lines = std::min<int>(static_cast<int>(lines.size()), 2);
         const int block_h = (e.speaker.empty() ? 4 : 18) + shown_lines * 13 + 4;
-        if (is_sel)
-            ui_fill_round_rect(renderer_, 24, y - 2, kScreenW - 48, block_h, 8, sel_bg);
+        if (is_sel) {
+            ui_fill(renderer_, 24, y - 2, kScreenW - 48, block_h, sel_bg);
+            ui_fill(renderer_, 24, y - 2, 3, block_h, title_c);
+        }
         if (!e.speaker.empty()) {
-            ui_draw_diamond(renderer_, 32, y + 7, 2, title_c);
-            st.draw(40, y, e.speaker + (e.voice.empty() ? "" : "  [Voice]"), title_c, 11, FontKind::Body);
+            st.draw(36, y, e.speaker + (e.voice.empty() ? "" : "  [Voice]"), title_c, 11, FontKind::Body);
             y += 14;
         }
         for (int li = 0; li < shown_lines && y < kScreenH - 24; ++li) {
-            st.draw(40, y, lines[static_cast<std::size_t>(li)], txt_c, 11, FontKind::Body);
+            st.draw(36, y, lines[static_cast<std::size_t>(li)], txt_c, 11, FontKind::Body);
             y += 13;
         }
-        if (i + 1 < win_end && y < kScreenH - 36) {
-            ui_draw_lace_divider(renderer_, 32, y + 5, kScreenW - 64, line_c, muted_c);
-        }
+        if (i + 1 < win_end && y < kScreenH - 36)
+            ui_fill(renderer_, 32, y + 5, kScreenW - 64, 1, line_c);
         y += 11;
     }
 }
@@ -370,9 +362,11 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
             }
         }
         if (show_advance_prompt) {
+            // Authentic PC downward triangle ▼ centered on bottom edge
             const int ax = kScreenW / 2;
-            const int ay = by + bh - 6 + static_cast<int>(std::sin(elapsed * 5.0f) * 1.3f);
-            ui_draw_diamond(r, ax, ay, 3, {236, 232, 226, 220});
+            const int ay = by + bh - 6 + static_cast<int>(std::sin(elapsed * 5.0f) * 1.1f);
+            for (int row = 0; row < 4; ++row)
+                ui_fill(r, ax - (4 - row), ay + row, (4 - row) * 2 + 1, 1, {218, 186, 152, 228});
         }
         return;
     }
@@ -501,17 +495,39 @@ void VnEngine::render(float elapsed, bool paused) {
     }
     const int bg_margin = (cam_dx != 0 || cam_dy != 0) ? 16 : 0;
 
-    // Gore Screaming Show is natively 800x600 (4:3): render centered at 362x272
-    // so BGs/CGs never stretch horizontally on the 16:9 PSP screen.
+    // Gore Screaming Show is natively 800x600 (4:3): render centered at 362x272.
+    // Non-4:3 panning/tall/wide BGs (e.g. bg000000 341x512, bg070401 512x192) use a 4:3
+    // source crop instead of squashing the full canvas into 362x272!
     constexpr int kStageW = 362;
     constexpr int kStageX = (kScreenW - kStageW) / 2;
-    auto draw_bg_layer = [&](SDL_Texture *tex, bool is_solid, SDL_Color solid, std::uint8_t alpha) {
+    auto draw_bg_layer = [&](SDL_Texture *tex, int tw, int th, bool is_solid, SDL_Color solid,
+                             std::uint8_t alpha) {
         const int zw = static_cast<int>((kStageW + bg_margin * 2) * cam_zoom);
         const int zh = static_cast<int>((kScreenH + bg_margin * 2) * cam_zoom);
         SDL_Rect stage{kScreenW / 2 - zw / 2 + cam_dx, kScreenH / 2 - zh / 2 + cam_dy, zw, zh};
         if (!is_solid && tex != nullptr) {
             SDL_SetTextureAlphaMod(tex, alpha);
-            SDL_RenderCopy(renderer_, tex, nullptr, &stage);
+            SDL_Rect src{0, 0, tw, th};
+            const SDL_Rect *src_ptr = nullptr;
+            if (tw > 0 && th > 0) {
+                const float asp = static_cast<float>(tw) / static_cast<float>(th);
+                if (asp < 1.24f) {
+                    // Tall panning BG/CG (e.g. 800x1200 -> 341x512): show clean 4:3 viewport
+                    src.w = tw;
+                    src.h = std::min(th, static_cast<int>(tw * 3 / 4));
+                    src.x = 0;
+                    src.y = 0;
+                    src_ptr = &src;
+                } else if (asp > 1.44f) {
+                    // Wide panning BG/CG (e.g. 1600x600 -> 512x192): show centered 4:3 viewport
+                    src.h = th;
+                    src.w = std::min(tw, static_cast<int>(th * 4 / 3));
+                    src.x = (tw - src.w) / 2;
+                    src.y = 0;
+                    src_ptr = &src;
+                }
+            }
+            SDL_RenderCopy(renderer_, tex, src_ptr, &stage);
         } else {
             fill(renderer_, kStageX, 0, kStageW, kScreenH, solid.r, solid.g, solid.b, alpha);
         }
@@ -522,29 +538,29 @@ void VnEngine::render(float elapsed, bool paused) {
     SDL_RenderSetClipRect(renderer_, &stage_clip);
 
     if (bg_fade_active_) {
-        const float eff_dur = std::min(0.26f, std::max(0.06f, bg_fade_dur_));
+        const float eff_dur = std::max(0.08f, bg_fade_dur_);
         if (bg_fade_start_ < 0.f)
             bg_fade_start_ = elapsed;
         const float raw_t = (elapsed - bg_fade_start_) / eff_dur;
         if (raw_t >= 1.0f) {
             clear_prev_bg();
             if (!blackout_)
-                draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_, 255);
+                draw_bg_layer(bg_texture_, bg_tex_w_, bg_tex_h_, bg_is_solid_, bg_solid_, 255);
         } else {
             const float c = std::max(0.f, std::min(1.f, raw_t));
             const float e = c * c * (3.f - 2.f * c); // smoothstep crossfade
             if (!blackout_) {
-                draw_bg_layer(prev_bg_texture_, prev_bg_is_solid_, prev_bg_solid_,
-                              static_cast<std::uint8_t>((1.f - e) * 255.f));
-                draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_,
+                draw_bg_layer(prev_bg_texture_, prev_bg_tex_w_, prev_bg_tex_h_, prev_bg_is_solid_,
+                              prev_bg_solid_, static_cast<std::uint8_t>((1.f - e) * 255.f));
+                draw_bg_layer(bg_texture_, bg_tex_w_, bg_tex_h_, bg_is_solid_, bg_solid_,
                               static_cast<std::uint8_t>(e * 255.f));
             } else {
-                draw_bg_layer(prev_bg_texture_, prev_bg_is_solid_, prev_bg_solid_,
-                              static_cast<std::uint8_t>((1.f - e) * 255.f));
+                draw_bg_layer(prev_bg_texture_, prev_bg_tex_w_, prev_bg_tex_h_, prev_bg_is_solid_,
+                              prev_bg_solid_, static_cast<std::uint8_t>((1.f - e) * 255.f));
             }
         }
     } else if (!blackout_) {
-        draw_bg_layer(bg_texture_, bg_is_solid_, bg_solid_, 255);
+        draw_bg_layer(bg_texture_, bg_tex_w_, bg_tex_h_, bg_is_solid_, bg_solid_, 255);
     }
 
     if (!blackout_ && !bg_is_solid_) {

@@ -490,23 +490,25 @@ void VnEngine::run_until_pause() {
             line_.clear();
             break;
         case OP_SHAKE:
-            if (textbox_prefs_.screen_effects) {
+            if (textbox_prefs_.screen_effects && !skip_mode_) {
                 const int amp = ins.args.empty() ? 5 : std::atoi(str(ins.args[0]).c_str());
                 const int ms = ins.args.size() >= 2 ? std::atoi(str(ins.args[1]).c_str()) : 380;
                 shake_amp_ = std::max(1, std::min(amp, 16));
                 shake_start_ = -2.f;
-                shake_dur_ = std::max(0.08f, static_cast<float>(ms) / 1000.f);
+                shake_dur_ = std::max(0.08f, static_cast<float>(ms) / 1000.f) *
+                             effects_speed_mul(textbox_prefs_.effects_speed);
             }
             break;
         case OP_ZOOM:
-            if (textbox_prefs_.screen_effects && ins.args.size() >= 2) {
+            if (textbox_prefs_.screen_effects && !skip_mode_ && ins.args.size() >= 2) {
                 const float z0 = std::max(50, std::atoi(str(ins.args[0]).c_str())) / 100.f;
                 const float z1 = std::max(50, std::atoi(str(ins.args[1]).c_str())) / 100.f;
                 const int ms = ins.args.size() >= 3 ? std::atoi(str(ins.args[2]).c_str()) : 750;
                 cam_zoom_from_ = z0;
                 cam_zoom_to_ = z1;
                 cam_zoom_start_ = -2.f;
-                cam_zoom_dur_ = std::max(0.08f, static_cast<float>(ms) / 1000.f);
+                cam_zoom_dur_ = std::max(0.08f, static_cast<float>(ms) / 1000.f) *
+                                effects_speed_mul(textbox_prefs_.effects_speed);
             }
             break;
         case OP_FX:

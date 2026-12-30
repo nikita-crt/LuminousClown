@@ -1,3 +1,16 @@
+## v0.1.30
+
+- **Post-audit verification & critical fixes across Lotes A–E:**
+  - **Retroactive `SETEFFECTRECT (0x33330016)` patching (`tools/spt_compile.py`):** because System-nnn emits `SETEFFECTRECT` immediately *after* `LOADDWQ` (`696:0` in `01.spt`), `compile_spt()` now patches the just-emitted `OP_CHAR` with the exact `(to_x, to_y)` instead of inheriting stale coordinates from the previous sprite on that layer.
+  - **Clean `NEXT (0x55560006)` handling & `op1` polish (`tools/spt_compile.py`, `src/vn_engine.cpp`):** `NEXT` now jumps straight to scenario exit (so `"Skip"` in `op1` skips cleanly and `"Watch"` never plays twice), `OP_TONE("none")` clears `sepia` after `EFFECT_OLDFILM` / `CLEARALLEFFECT`, `bgk*` cloud strips and `EFFECT_BUFFER (mode 66)` preloads no longer overwrite visible BGs, `CLEAREFFECTLAYER (0x33330014)` selectively removes sprites, and `set_bg()` resets `cam_zoom`/`cam` cleanly between scenes.
+  - **Fixed `vars_` double-counting on save load (`src/vn_saves.cpp`):** `load_state_file()` no longer re-executes `OP_SET_VAR` during replay on top of restored `saved.vars` (verified identical `save_1.dat` vs `save_2.dat` variable state).
+  - **4:3 crop for all 66 panning BGs/CGs (`src/vn_render.cpp`):** `draw_bg_layer()` now computes a clean `4:3` `SDL_Rect` source crop for tall/wide panning assets (`bg000000` `341×512`, `bg070401` `512×192`, etc.) instead of squashing them into `362×272`, and respects `effects_speed` on BG fades, shakes, and zooms.
+  - **Authentic Choice panel, `▼` cursor, fast Backlog & VRAM guard (`src/vn_render.cpp`, `src/vn_engine.cpp`):** bottom-anchored `"Select Your Future"` choice panel inside the `4:3` stage, downward triangle `▼` advance cursor in `Original`, flat-rect Backlog (`668 → <30` draw calls/frame), and `prev_bg_` crossfade skip when `>=3` sprites are active.
+  - **Complete 16-chapter Flowchart & final cleanup (`src/main.cpp`, `src/vn_engine.cpp`, `tools/setup_gui.py`):** Flowchart now includes all 16 chapters (`Prologue`–`Day 8 (Night)` + all 6 heroine routes `Akane`, `Aoi`, `Kiika`, `Yamiko`, `Yuka`, `Yuka II`) with aligned wires; removed dead *Bible Black* / *Yosuga no Sora* helpers and updated `setup_gui.py` install checks + parallel `build_se(..., workers)`.
+- **Upgrade tip:** Update **`EBOOT.PBP`** and run **Rebuild Scripts** in Luminous Hub (or **Convert & Prepare** if upgrading from `<v0.1.29`).
+
+---
+
 ## v0.1.29
 
 - **Fixed `PACKTYPE=0` BMP RGB/orientation (`tools/gpk_extract.py`):** System-nnn uncompressed BMPs (`ev0.gpk` event CGs and `PACKTYPE=0` BGs) are stored top-down in BGR byte order; fixed channel swap and vertical flip so all event CGs render upright with authentic RGB colors (verified on `ev0101a`).

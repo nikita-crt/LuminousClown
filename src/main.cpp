@@ -64,7 +64,7 @@ namespace {
 
 constexpr int kScreenW = 480;
 constexpr int kScreenH = 272;
-constexpr const char *kVersion = "0.1.29";
+constexpr const char *kVersion = "0.1.30";
 
 // Lightweight crash log + unclean-exit breadcrumb (works on PSP, Linux & Windows).
 // Keeps crash.log at <data_dir>/crash.log and tracks last state in <data_dir>/last_session.txt.
@@ -485,8 +485,10 @@ static const FlowNode kFlowNodes[] = {
     {"cl_02", "Day 2", 0, 2, 1},         {"cl_03", "Day 3", 0, 3, 2},
     {"cl_04", "Day 4", 0, 4, 4},         {"cl_05", "Day 5", 1, 0, 3},
     {"cl_06", "Day 6", 1, 1, 4},         {"cl_07", "Day 7", 1, 2, 5},
+    {"cl_08", "Day 8", 1, 3, 2},         {"cl_082", "Day 8 (Night)", 1, 4, 0},
     {"cl_akane", "Akane", 2, 0, 2},      {"cl_aoi", "Aoi", 2, 1, 4},
-    {"cl_kiika", "Kiika", 2, 2, 5},
+    {"cl_kiika", "Kiika", 2, 2, 5},      {"cl_yamiko", "Yamiko", 2, 3, 3},
+    {"cl_yuka", "Yuka", 2, 4, 1},        {"cl_yuka2", "Yuka II", 2, 5, 0},
 };
 constexpr int kFlowNodeCount = static_cast<int>(sizeof(kFlowNodes) / sizeof(kFlowNodes[0]));
 
@@ -504,7 +506,7 @@ std::vector<MovieInfo> scan_movies(const std::string &data_dir) {
         const char *id;
         const char *title;
     } kKnown[] = {
-        {"haruka", "Opening Movie"},
+        {"gss_demo", "Opening Movie"},
     };
     std::vector<MovieInfo> out;
     for (const auto &k : kKnown) {
@@ -1486,10 +1488,10 @@ int main(int argc, char **argv) {
                     flow_sel = 0;
                     switch_screen(Screen::Flowchart);
                 } else if (logical_sel == 3) {
-                    // Launch Opening Movie ("haruka" preferred, else first converted movie).
+                    // Launch Opening Movie ("gss_demo" preferred, else first converted movie).
                     int op_idx = 0;
                     for (int m = 0; m < static_cast<int>(movies.size()); ++m) {
-                        if (movies[static_cast<std::size_t>(m)].id == "haruka") {
+                        if (movies[static_cast<std::size_t>(m)].id == "gss_demo") {
                             op_idx = m;
                             break;
                         }
@@ -2508,18 +2510,18 @@ int main(int argc, char **argv) {
 
             // Column headers
             lr::ui_fill_round_rect(renderer, 20, 47, 150, 16, 8, t.footer_bg);
-            st.draw_center(95, 49, "Days 1 - 5", t.footer_text, 9, lr::FontKind::Title);
+            st.draw_center(95, 49, "Prologue - Day 4", t.footer_text, 9, lr::FontKind::Title);
             lr::ui_fill_round_rect(renderer, 182, 47, 140, 16, 8, t.footer_bg);
-            st.draw_center(252, 49, "Days 6 - 8", t.footer_text, 9, lr::FontKind::Title);
+            st.draw_center(252, 49, "Days 5 - 8", t.footer_text, 9, lr::FontKind::Title);
             lr::ui_fill_round_rect(renderer, 334, 47, 126, 16, 8, t.footer_bg);
-            st.draw_center(397, 49, "Days 9 - 11", t.footer_text, 9, lr::FontKind::Title);
+            st.draw_center(397, 49, "Heroine Routes", t.footer_text, 9, lr::FontKind::Title);
 
             auto node_rect = [](const FlowNode &fn) -> SDL_Rect {
                 if (fn.col == 0)
                     return {20, 68 + fn.row * 35, 150, 31};
                 if (fn.col == 1)
-                    return {182, 72 + fn.row * 48, 140, 38};
-                return {334, 70 + fn.row * 42, 126, 34};
+                    return {182, 68 + fn.row * 35, 140, 31};
+                return {334, 67 + fn.row * 29, 126, 26};
             };
 
             // Subtle connecting wires inside each column
@@ -2529,11 +2531,12 @@ int main(int argc, char **argv) {
                 lr::ui_fill(renderer, wx + 1, wy + 1, ww, wh, wire_sh);
                 lr::ui_fill(renderer, wx, wy, ww, wh, wire);
             };
-            for (int r = 0; r < 2; ++r)
-                draw_wire(95, 72 + r * 44 + 36, 2, 8);
-            draw_wire(252, 72 + 36, 2, 8);
+            for (int r = 0; r < 4; ++r) {
+                draw_wire(95, 68 + r * 35 + 31, 2, 4);
+                draw_wire(252, 68 + r * 35 + 31, 2, 4);
+            }
             for (int r = 0; r < 5; ++r)
-                draw_wire(397, 68 + r * 29 + 24, 2, 5);
+                draw_wire(397, 67 + r * 29 + 26, 2, 3);
 
             for (int i = 0; i < kFlowNodeCount; ++i) {
                 const FlowNode &fn = kFlowNodes[i];
@@ -2550,13 +2553,11 @@ int main(int argc, char **argv) {
                 const Color tc = sel ? Color{255, 255, 255, 255} : t.text;
                 const Color sc = sel ? Color{226, 238, 255, 255} : acc;
                 if (fn.col < 2) {
-                    const int dy_title = (fn.col == 0) ? 3 : 5;
-                    const int dy_sub = (fn.col == 0) ? 16 : 21;
-                    st.draw(nr.x + 19, nr.y + dy_title, fn.label, tc, 9, lr::FontKind::Title);
-                    st.draw(nr.x + 19, nr.y + dy_sub, fn.scenario, sc, 8, lr::FontKind::Body);
+                    st.draw(nr.x + 19, nr.y + 3, fn.label, tc, 9, lr::FontKind::Title);
+                    st.draw(nr.x + 19, nr.y + 16, fn.scenario, sc, 8, lr::FontKind::Body);
                 } else {
-                    st.draw(nr.x + 19, nr.y + 4, fn.label, tc, 10, lr::FontKind::Title);
-                    st.draw(nr.x + 19, nr.y + 18, fn.scenario, sc, 8, lr::FontKind::Body);
+                    st.draw(nr.x + 19, nr.y + 2, fn.label, tc, 9, lr::FontKind::Title);
+                    st.draw(nr.x + 19, nr.y + 13, fn.scenario, sc, 8, lr::FontKind::Body);
                 }
             }
 
@@ -2605,7 +2606,7 @@ int main(int argc, char **argv) {
                     static const char *const kShortHistory[] = {
                         "Luminous Clown brings Gore Screaming Show (PC, Black Cyc)",
                         "to PlayStation Portable as a native homebrew engine.",
-                        "Converts your local .PAK archives into PSP-ready",
+                        "Converts your local .GPK / .SPT archives into PSP-ready",
                         "scripts, images & audio.  18+ / Occult & mature themes.",
                     };
                     for (int i = 0; i < 4; ++i) {
