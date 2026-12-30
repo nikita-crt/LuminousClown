@@ -28,6 +28,7 @@ enum SaveReplayOpcode : std::uint8_t {
     OP_TONE = 28,
     OP_ZOOM = 33,
     OP_FX = 34,
+    OP_SET_VAR = 36,
 };
 
 std::string replay_slot_key(const std::string &name) {
@@ -130,7 +131,12 @@ bool read_save_file(const std::string &path, SaveState &out) {
             out.play_seconds = static_cast<std::uint64_t>(std::strtoull(line.c_str() + 2, nullptr, 10));
         else if (line.rfind("F ", 0) == 0)
             out.flags.push_back(std::atoi(line.c_str() + 2));
-        else if (line.rfind("C ", 0) == 0)
+        else if (line.rfind("V ", 0) == 0) {
+            const int vid = static_cast<int>(std::strtol(line.c_str() + 2, nullptr, 16));
+            const std::size_t sp = line.find(' ', 2);
+            if (sp != std::string::npos)
+                out.vars.emplace_back(vid, std::atoi(line.c_str() + sp + 1));
+        } else if (line.rfind("C ", 0) == 0)
             out.last_select = std::atoi(line.c_str() + 2);
     }
     return true;
@@ -202,6 +208,11 @@ bool VnEngine::write_state_file(const std::string &path) const {
     out << "S " << play_seconds_ << '\n';
     for (int id : flags_)
         out << "F " << id << '\n';
+    for (const auto &kv : vars_) {
+        char vb[40];
+        std::snprintf(vb, sizeof vb, "V %x %d\n", kv.first, kv.second);
+        out << vb;
+    }
     if (last_select_ != 0)
         out << "C " << last_select_ << '\n';
     return static_cast<bool>(out);
@@ -216,6 +227,9 @@ bool VnEngine::load_state_file(const std::string &path) {
     flags_.clear();
     for (int fid : saved.flags)
         flags_.insert(fid);
+    vars_.clear();
+    for (const auto &kv : saved.vars)
+        vars_[kv.first] = kv.second;
     last_select_ = saved.last_select;
 
     struct ReplayChar {
@@ -325,6 +339,8 @@ bool VnEngine::load_state_file(const std::string &path) {
                 final_tone = "crt";
             else if (fx == "crt_off" && final_tone == "crt")
                 final_tone.clear();
+        } else if (ins.opcode == OP_SET_VAR && !ins.args.empty()) {
+            exec_set_var(str(ins.args[0]));
         } else if (ins.opcode == OP_ADD_SELECT && !ins.args.empty()) {
             const std::string txt = to_ascii_safe(str(ins.args[0]));
             const std::string hint = ins.args.size() >= 2 ? to_ascii_safe(str(ins.args[1])) : std::string();

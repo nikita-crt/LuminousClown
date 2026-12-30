@@ -64,7 +64,7 @@ namespace {
 
 constexpr int kScreenW = 480;
 constexpr int kScreenH = 272;
-constexpr const char *kVersion = "0.1.28";
+constexpr const char *kVersion = "0.1.29";
 
 // Lightweight crash log + unclean-exit breadcrumb (works on PSP, Linux & Windows).
 // Keeps crash.log at <data_dir>/crash.log and tracks last state in <data_dir>/last_session.txt.
@@ -550,10 +550,10 @@ static const RoomInfo kRooms[] = {
         "Origin & PSP port notes",
         0,
         {
-            "Luminous Clown brings Gore Screaming Show (PC, ActiveSoft)",
+            "Luminous Clown brings Gore Screaming Show (PC, Black Cyc)",
             "to PlayStation Portable as a native homebrew engine.",
             "",
-            "The PC release runs on A98SYS (.PAK / .HGO / .EDT).",
+            "The PC release runs on System-nnn (.SPT / .GPK / .VPK).",
             "This project converts your local .PAK archives into",
             "compact PSP-ready scripts, images, and audio.",
             "",
@@ -577,13 +577,13 @@ static const RoomInfo kRooms[] = {
     },
     {
         "Scripts",
-        "ActiveSoft A98 & HGO tech",
+        "Black Cyc System-nnn tech",
         3,
         {
-            "A98SYS archives: open .PAK table, .EDT/.ED8 art.",
+            "System-nnn archives: .GPK images, .SPT scripts, .VPK voices.",
             "Scripts: 01..11.HGO (16,900 lines, 86 choices).",
             "",
-            "  A98SYS.PAK  ->  613 BGs/CGs & 20 SFX     (480x272)",
+            "  bg0/ev0/ta0 ->  736 BGs/CGs & 544 sprites (4:3 / GU-safe)",
             "  STREAM.PAK  ->  20 BGM tracks (.ogg)     (Vorbis)",
             "  VOICE*.PAK  ->  7,564 voices (voice.pak) (121.9MB)",
         },
@@ -1106,7 +1106,7 @@ void render_stats_room(SDL_Renderer *r, const lr::Museum &museum, const lr::VnEn
 
     lr::ui_draw_lace_divider(r, 34, 196, 412, t.divider, t.pearl);
     st.draw_center(kScreenW / 2, 205,
-                   "PC source: ~432 MB (.PAK)  ·  A98SYS 102M · STREAM 37M · VOICE 288M · FAST 5M", t.muted,
+                   "PC source: System-nnn  ·  dwq/ GPK · wgq/ BGM · vaw/ SE · cdvaw/ VPK · spt/ SPT", t.muted,
                    9, lr::FontKind::Body);
 }
 
@@ -1347,8 +1347,7 @@ int main(int argc, char **argv) {
         const std::string mv = (active_movie_idx >= 0 && active_movie_idx < static_cast<int>(movies.size()))
                                    ? movies[static_cast<std::size_t>(active_movie_idx)].id
                                    : std::string();
-        if (!force && screen == last_bc_screen && vn.current_scenario() == last_bc_sc &&
-            vn.current_bg_name() == last_bc_bg && vn.current_voice() == last_bc_voice) {
+        if (!force && screen == last_bc_screen && vn.current_scenario() == last_bc_sc) {
             return;
         }
         last_bc_screen = screen;
@@ -2419,6 +2418,19 @@ int main(int argc, char **argv) {
                                     : "Select a saved slot to continue  (36 slots)",
                           t.light_ui ? Color{242, 248, 255, 255} : t.muted);
 
+            static int s_cached_slot_page = -1;
+            static bool s_cached_slot_used[kPerPage] = {};
+            static lr::SaveState s_cached_slot_meta[kPerPage];
+            static std::uint64_t s_last_slot_refresh_ms = 0;
+            const std::uint64_t now_slot_ms = SDL_GetTicks();
+            if (s_cached_slot_page != slot_page || now_slot_ms - s_last_slot_refresh_ms >= 500u) {
+                s_cached_slot_page = slot_page;
+                s_last_slot_refresh_ms = now_slot_ms;
+                for (int j = 0; j < kPerPage; ++j) {
+                    const int snum = slot_page * kPerPage + j + 1;
+                    s_cached_slot_used[j] = vn.read_slot_meta(snum, s_cached_slot_meta[j]);
+                }
+            }
             for (int i = 0; i < kPerPage; ++i) {
                 const int slot_num = slot_page * kPerPage + i + 1;
                 const int col = i % 2;
@@ -2427,8 +2439,8 @@ int main(int argc, char **argv) {
                 const int sy = 56 + row * 62;
                 const bool sel = (i == slot_sel);
 
-                lr::SaveState meta;
-                const bool used = vn.read_slot_meta(slot_num, meta);
+                const lr::SaveState &meta = s_cached_slot_meta[i];
+                const bool used = s_cached_slot_used[i];
                 const Color accent = used ? (save_mode ? t.mint : t.accent) : t.btn_border_idle;
                 const Color body =
                     sel ? (t.light_ui ? Color{255, 255, 255, 250} : Color{42, 46, 88, 244}) : t.panel_bg;
@@ -2491,7 +2503,7 @@ int main(int argc, char **argv) {
             st.draw(333, 14, "Visited", t.footer_text, 9, lr::FontKind::Body);
             lr::ui_fill_circle(renderer, 386, 21, 3, Color{180, 198, 230, 150});
             st.draw(393, 14, "New", t.footer_text, 9, lr::FontKind::Body);
-            draw_subtitle(24, 30, "Jump straight to any Gore Screaming Show day (April 20 - 30)",
+            draw_subtitle(24, 30, "Jump straight to any Gore Screaming Show chapter or heroine route",
                           t.light_ui ? Color{242, 248, 255, 255} : t.muted);
 
             // Column headers
@@ -2591,7 +2603,7 @@ int main(int argc, char **argv) {
                     }
                 } else {
                     static const char *const kShortHistory[] = {
-                        "Luminous Clown brings Gore Screaming Show (PC, ActiveSoft)",
+                        "Luminous Clown brings Gore Screaming Show (PC, Black Cyc)",
                         "to PlayStation Portable as a native homebrew engine.",
                         "Converts your local .PAK archives into PSP-ready",
                         "scripts, images & audio.  18+ / Occult & mature themes.",
@@ -2679,7 +2691,7 @@ int main(int argc, char **argv) {
             st.draw(38, 96, "ms0:/PSP/GAME/LuminousClown/data/", t.accent, 11, lr::FontKind::Body);
             lr::ui_draw_lace_divider(renderer, 36, 120, 408, t.divider, t.accent);
             st.draw(38, 130, "How to install cleanly:", t.accent, 12, lr::FontKind::Title);
-            st.draw(38, 152, "1.  Run build_black_data.py on your PC", t.text, 11, lr::FontKind::Body);
+            st.draw(38, 152, "1.  Run build_clown_data.py on your PC", t.text, 11, lr::FontKind::Body);
             st.draw(38, 170, "2.  Copy psp_data/ as data/ onto your PSP", t.text, 11, lr::FontKind::Body);
             st.draw(38, 188, "3.  Keep EBOOT.PBP + data/ in PSP/GAME/LuminousClown/", t.text, 11,
                     lr::FontKind::Body);
@@ -2698,11 +2710,11 @@ int main(int argc, char **argv) {
                     has_voices ? "Voice Acting (voice.pak):   Installed"
                                : "Voice Acting (voice.pak):   Missing",
                     has_voices ? t.mint : t.gold, 11, lr::FontKind::Title);
-            st.draw(42, 124, "Full 11-Day Story:          Installed", t.mint, 11, lr::FontKind::Title);
+            st.draw(42, 124, "Full 16-Chapter Story:      Installed", t.mint, 11, lr::FontKind::Title);
             lr::ui_draw_lace_divider(renderer, 36, 152, 408, t.divider, t.accent);
-            st.draw(38, 164, "Want voices? Run build_black_data.py on PC/Linux", t.muted, 10,
+            st.draw(38, 164, "Want voices? Run build_clown_data.py on PC/Linux", t.muted, 10,
                     lr::FontKind::Body);
-            st.draw(38, 182, "with VOICE.PAK & VOICE2.PAK to pack voice.pak.", t.muted, 10,
+            st.draw(38, 182, "with cdvaw/*.vpk to pack voice.pak.", t.muted, 10,
                     lr::FontKind::Body);
             st.draw(38, 202, "Your saves & settings will stay 100% safe!", t.mint, 10, lr::FontKind::Body);
             draw_footer_icons(renderer, {
@@ -2938,7 +2950,7 @@ int main(int argc, char **argv) {
                 const float cycle = std::fmod(elapsed, sample.size() / sample_cps + 1.2f);
                 vis_sample = static_cast<std::size_t>(cycle * sample_cps);
             }
-            lr::draw_styled_textbox(renderer, t, box_prefs, "Minase", sample, elapsed, true, false,
+            lr::draw_styled_textbox(renderer, t, box_prefs, "Akane", sample, elapsed, true, false,
                                     vis_sample);
         }
 

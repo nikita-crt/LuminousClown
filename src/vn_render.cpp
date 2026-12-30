@@ -41,25 +41,26 @@ Rgba character_dialogue_color(const std::string &speaker, bool dark_bg, Rgba fal
     if (speaker.empty())
         return fallback;
     const std::string s = lower_str(speaker);
-    if (s.find("minase") != std::string::npos)
-        return dark_bg ? Rgba{244, 226, 186, 255} : Rgba{112, 82, 28, 255};
-    if (s.find("imari") != std::string::npos)
-        return dark_bg ? Rgba{252, 206, 182, 255} : Rgba{148, 72, 42, 255};
-    if (s.find("kitami") != std::string::npos)
-        return dark_bg ? Rgba{236, 198, 246, 255} : Rgba{114, 48, 134, 255};
-    if (s.find("takashiro") != std::string::npos)
-        return dark_bg ? Rgba{255, 202, 196, 255} : Rgba{152, 54, 48, 255};
-    if (s.find("saeki") != std::string::npos)
-        return dark_bg ? Rgba{208, 226, 252, 255} : Rgba{42, 78, 138, 255};
-    if (s.find("shiraki") != std::string::npos)
-        return dark_bg ? Rgba{204, 238, 212, 255} : Rgba{42, 112, 68, 255};
-    if (s.find("yukiko") != std::string::npos)
-        return dark_bg ? Rgba{248, 214, 228, 255} : Rgba{138, 62, 92, 255};
-    if (s.find("nonogusa") != std::string::npos)
-        return dark_bg ? Rgba{216, 236, 248, 255} : Rgba{44, 96, 128, 255};
-    if (s.find("kobayashi") != std::string::npos || s.find("inoue") != std::string::npos ||
-        s.find("ito") != std::string::npos)
-        return dark_bg ? Rgba{232, 222, 198, 255} : Rgba{92, 78, 48, 255};
+    if (s.find("kyoji") != std::string::npos)
+        return dark_bg ? Rgba{216, 232, 250, 255} : Rgba{42, 74, 128, 255};
+    if (s.find("akane") != std::string::npos)
+        return dark_bg ? Rgba{252, 200, 198, 255} : Rgba{168, 48, 52, 255};
+    if (s.find("aoi") != std::string::npos)
+        return dark_bg ? Rgba{198, 224, 252, 255} : Rgba{46, 86, 152, 255};
+    if (s.find("kiika") != std::string::npos)
+        return dark_bg ? Rgba{236, 202, 248, 255} : Rgba{118, 48, 138, 255};
+    if (s.find("yuka") != std::string::npos)
+        return dark_bg ? Rgba{250, 218, 232, 255} : Rgba{146, 62, 102, 255};
+    if (s.find("yamiko") != std::string::npos)
+        return dark_bg ? Rgba{224, 212, 242, 255} : Rgba{88, 58, 124, 255};
+    if (s.find("gore") != std::string::npos)
+        return dark_bg ? Rgba{255, 168, 168, 255} : Rgba{168, 22, 28, 255};
+    if (s.find("shinta") != std::string::npos || s.find("yoshiki") != std::string::npos)
+        return dark_bg ? Rgba{208, 236, 212, 255} : Rgba{42, 108, 68, 255};
+    if (s.find("yukari") != std::string::npos || s.find("mashiro") != std::string::npos)
+        return dark_bg ? Rgba{244, 224, 188, 255} : Rgba{118, 82, 34, 255};
+    if (s.find("sadashima") != std::string::npos)
+        return dark_bg ? Rgba{232, 220, 200, 255} : Rgba{92, 74, 48, 255};
     return fallback;
 }
 
@@ -517,6 +518,8 @@ void VnEngine::render(float elapsed, bool paused) {
     };
 
     fill(renderer_, 0, 0, kScreenW, kScreenH, 0, 0, 0, 255);
+    SDL_Rect stage_clip{kStageX, 0, kStageW, kScreenH};
+    SDL_RenderSetClipRect(renderer_, &stage_clip);
 
     if (bg_fade_active_) {
         const float eff_dur = std::min(0.26f, std::max(0.06f, bg_fade_dur_));
@@ -619,11 +622,13 @@ void VnEngine::render(float elapsed, bool paused) {
         }
     }
 
-    // Subtle @Tone atmosphere veil
+    // Subtle @Tone atmosphere veil (clipped to 4:3 stage)
     if (tone_type_ == "monochrome") {
-        fill(renderer_, 0, 0, kScreenW, kScreenH, 40, 44, 52, 86);
+        fill(renderer_, kStageX, 0, kStageW, kScreenH, 40, 44, 52, 86);
+    } else if (tone_type_ == "sepia") {
+        fill(renderer_, kStageX, 0, kStageW, kScreenH, 112, 76, 36, 72);
     } else if (tone_type_ == "negative" || tone_type_ == "mono_negative") {
-        fill(renderer_, 0, 0, kScreenW, kScreenH, 22, 18, 56, 108);
+        fill(renderer_, kStageX, 0, kStageW, kScreenH, 22, 18, 56, 108);
     }
 
     if (flash_active_) {
@@ -634,12 +639,12 @@ void VnEngine::render(float elapsed, bool paused) {
             flash_active_ = false;
         else {
             const std::uint8_t fa = static_cast<std::uint8_t>((1.0f - std::max(0.f, ft)) * 220.f);
-            fill(renderer_, 0, 0, kScreenW, kScreenH, flash_color_.r, flash_color_.g, flash_color_.b, fa);
+            fill(renderer_, kStageX, 0, kStageW, kScreenH, flash_color_.r, flash_color_.g, flash_color_.b, fa);
         }
     }
 
     if (trans_active_) {
-        if (!textbox_prefs_.screen_effects) {
+        if (!textbox_prefs_.screen_effects || skip_mode_) {
             trans_active_ = false;
         } else {
             if (trans_start_ < 0.f)
@@ -651,7 +656,9 @@ void VnEngine::render(float elapsed, bool paused) {
                 const float p = std::max(0.f, std::min(1.f, tt));
                 const float env = 1.0f - std::abs(p * 2.0f - 1.0f);
                 const std::uint8_t ma = static_cast<std::uint8_t>(env * 230.f);
-                if (trans_kind_ == "eyelid") {
+                if (trans_kind_ == "fade") {
+                    fill(renderer_, kStageX, 0, kStageW, kScreenH, 0, 0, 0, ma);
+                } else if (trans_kind_ == "eyelid") {
                     const int lid = static_cast<int>(env * (kScreenH / 2 + 8));
                     fill(renderer_, kStageX, 0, kStageW, lid, 0, 0, 0, 245);
                     fill(renderer_, kStageX, kScreenH - lid, kStageW, lid, 0, 0, 0, 245);
@@ -716,6 +723,8 @@ void VnEngine::render(float elapsed, bool paused) {
         }
     }
 
+    SDL_RenderSetClipRect(renderer_, nullptr);
+
     if (backlog_open_) {
         render_backlog();
         return;
@@ -724,6 +733,19 @@ void VnEngine::render(float elapsed, bool paused) {
     if (choosing_) {
         render_choices(elapsed);
         return;
+    }
+
+    // Timed visual beat pause (OP_WAIT from System-nnn DRAW frames)
+    if (wait_active_) {
+        if (wait_start_ < 0.f)
+            wait_start_ = elapsed;
+        if (!paused && (elapsed - wait_start_ >= wait_dur_ || skip_mode_)) {
+            wait_active_ = false;
+            wait_start_ = -1.f;
+            run_until_pause();
+        } else {
+            return;
+        }
     }
 
     // Fast-forward Skip Mode stepping (frozen when paused)

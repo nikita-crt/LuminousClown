@@ -1,3 +1,19 @@
+## v0.1.29
+
+- **Fixed `PACKTYPE=0` BMP RGB/orientation (`tools/gpk_extract.py`):** System-nnn uncompressed BMPs (`ev0.gpk` event CGs and `PACKTYPE=0` BGs) are stored top-down in BGR byte order; fixed channel swap and vertical flip so all event CGs render upright with authentic RGB colors (verified on `ev0101a`).
+- **Real `LoadMask` RLE+XOR decoder (`tools/gpk_extract.py`):** implemented `CPicture::LoadMask` / `LoadPackedDWQData` for `PACKTYPE=2A` (522/522), `PACKTYPE=7A` (19/19), and `PACKTYPE=3A` (3/3) — **544/544 sprites decoded (`fail=0`, ~36s single-thread)** with clean alpha edges and zero trapped background holes.
+- **4:3 BGs, GU-safe panning & main-loop BGM (`tools/build_clown_data.py`, `tools/spt_compile.py`):** saves `4:3` BGs/CGs as `368×272` (16 px GU stride, halves PSP pow2 VRAM), keeps exact aspect ratio `<=512×512` for panning BGs/CGs, parallelizes 216 SE conversions, and resolves BGM `_2` main loops instead of `_1` intros.
+- **Prologue `cl_op1`, NVL text, speakers & true branching (`src/vn_vm.cpp`, `src/vn_render.cpp`, `src/vn_engine.hpp`, `src/vn_saves.cpp`, `tools/spt_compile.py`):**
+  - `VnEngine::start()` launches `scenarios_.front()` (`cl_op1`) instead of skipping straight to `cl_01`.
+  - Fixed `op1` pitch-black beats (`mode 10` `EFFECT_FADEIN` no longer emits `OP_BLACKOUT`; `_coalesce_beat_ops()` drops prior blackouts superseded by `OP_CG`), and added `OP_WAIT` for standalone `DRAW` title cards (`cl_op1`: `BLK=0`, `WAIT=78`).
+  - Compiled `LPRINT`/`APPEND` (+375 NVL lines; total `39,114` lines, `12,364` voices), normalized `???` and JP parent speakers (`113` `???` restored), fixed `SELECT` prompt headers (`48` choices), and added integer `vars_` + RPN `OP_SET_VAR (36)` / `OP_END (37)` / compound `OP_IF` (`437` `OP_IF`, `311` `OP_SET_VAR`, `16` `OP_END`, `SCRIPTJUMP` to `cl_yuka`/`cl_yamiko`/`cl_yuka2`, live `cl_082` route dispatch, `0` bad jumps).
+- **Accurate System-nnn FX & `SETEFFECTRECT` (`tools/spt_compile.py`, `src/vn_render.cpp`, `src/vn_vm.cpp`, `src/vn_engine.cpp`):** fixed `mode 8` (no longer shakes), `mode 17` (`OP_FLASH`), `mode 100` (real `EFFECT_HAIKEIYURE` shake: `176`), `mode 65` (fixed swapped `xStart`/`xEnd`), `mode 55` (sepia tone), `0x33330011` (`PREPAREOVERRAP` preserves sprites), real `fade` transition branch, `SDL_RenderSetClipRect()` on 4:3 stage, FX clock resets, `expr swap` without invisible blink, and `SETEFFECTRECT` sprite coordinates (`2,125/5,556` non-zero).
+- **PSP Memory Stick I/O & gallery jump optimizations (`src/main.cpp`, `src/vn_engine.cpp`):** stopped `sync_breadcrumb()` from writing on every voiced line, cached `SaveLoad` slot metadata (no more 360 `fopen()/s`), and made `jump_to_cg()` simulate replay in RAM with zero intermediate `IMG_Load()` calls.
+- **Identity cleanup & tests (`src/main.cpp`, `src/vn_render.cpp`, `src/music_player.cpp`, `src/vn_engine.hpp`, `tools/setup_gui.py`, `tests/test_spt_compile.py`):** replaced remaining *Bible Black* labels/colors, updated `kTotalScriptLines = 39114`, and expanded unit tests (`7/7` passing).
+- **Upgrade tip:** Update **`EBOOT.PBP`** AND re-run **Convert & Prepare** (`build_clown_data.py` / setup launcher) to get clean `LoadMask` sprites, upright RGB event CGs, `368×272` BGs, `_2` BGM loops, and all Lote A–E script fixes.
+
+---
+
 ## v0.1.28
 
 - **Real System-nnn Story-VM compiler (`tools/spt_compile.py`):** compiles recursively from `story[0]` (`hdr[8]`/`hdr[9]` table), following `CALL_STORY (0x55560009)`, `SELECT (0x22220006)` / `CASE (0x55560008)`, `ASSIGN (cmd=5)`, and `IF/ELSIF/ELSE/ENDIF` with deterministic cross-day flags (`0x2bc..0x320`) and heroine route flags (`501..503` for Akane / Aoi / Kiika). Unlocks **38 real choices**, **289 `OP_IF`**, **210 `OP_JUMP`** (`0` invalid jumps across all 16 SPT scenarios) and eliminates duplicate uncalled prologue/replay blocks in `op1.spt`.

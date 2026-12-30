@@ -74,6 +74,7 @@ struct RollbackSnapshot {
     std::string env_se_name;
     std::string tone_type;
     std::set<int> flags;
+    std::map<int, int> vars;
     std::vector<SnapshotChar> chars;
 };
 
@@ -94,11 +95,12 @@ struct SaveState {
     std::string bg_name;
     std::uint64_t play_seconds{};
     std::vector<int> flags;
+    std::vector<std::pair<int, int>> vars;
     int last_select{};
 };
 
 constexpr int kSaveSlotCount = 36;
-constexpr std::size_t kTotalScriptLines = 16900;
+constexpr std::size_t kTotalScriptLines = 39114;
 
 class VnEngine {
   public:
@@ -250,6 +252,8 @@ class VnEngine {
     const std::string &str(std::uint32_t id) const;
     std::string resolve_scenario_name(const std::string &name) const;
     bool eval_condition(const std::string &expr) const;
+    int eval_rpn(const std::string &expr) const;
+    void exec_set_var(const std::string &expr);
     void push_backlog(const std::string &speaker, const std::string &voice, const std::string &line,
                       const std::string &scenario, std::size_t pc);
     void capture_rollback();
@@ -316,6 +320,7 @@ class VnEngine {
     int last_select_{};
     std::set<int> flags_;
     std::set<int> global_flags_;
+    std::map<int, int> vars_;
 
     // Read tracking, gallery unlocks, playtime
     std::unordered_set<std::uint64_t> read_hashes_;
@@ -358,6 +363,8 @@ class VnEngine {
     bool trans_active_{};
     std::string trans_kind_;
     float trans_start_{-1.f}, trans_dur_{0.45f};
+    bool wait_active_{};
+    float wait_start_{-1.f}, wait_dur_{0.f};
     std::string tone_type_;
 
     // Flash effect

@@ -645,7 +645,7 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
 
     // Header
     st.draw_shadow(20, 8, "Music & SFX", {255, 255, 255, 255}, {52, 34, 14, 195}, 19, FontKind::Title);
-    st.draw_shadow(22, 31, "Bible Black Soundtrack Player", {250, 238, 212, 255}, {44, 28, 12, 175}, 11,
+    st.draw_shadow(22, 31, "Gore Screaming Show Soundtrack Player", {250, 238, 212, 255}, {44, 28, 12, 175}, 11,
                    FontKind::Body);
 
     // Soft top-right rounded status pill

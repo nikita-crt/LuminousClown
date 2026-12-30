@@ -539,6 +539,7 @@ void VnEngine::capture_rollback() {
     snap.env_se_name = env_se_name_;
     snap.tone_type = tone_type_;
     snap.flags = flags_;
+    snap.vars = vars_;
     for (const CharSlot &c : chars_) {
         if (!c.leaving)
             snap.chars.push_back(SnapshotChar{c.file, c.x, c.y, c.order});
@@ -550,6 +551,7 @@ void VnEngine::capture_rollback() {
 
 bool VnEngine::restore_snapshot(const RollbackSnapshot &snap) {
     flags_ = snap.flags;
+    vars_ = snap.vars;
     if (snap.scenario != current_scenario_) {
         if (!load_scenario(snap.scenario, 0))
             return false;
@@ -756,7 +758,7 @@ void VnEngine::set_bg(const std::string &name, bool allow_fade) {
 }
 
 void VnEngine::set_char(const std::string &name, int x, int y, int order, bool allow_fade) {
-    if (name.empty())
+    if (name.empty() || vram_released_)
         return;
     const std::string key = lower_str(name);
     const std::string slot_key = char_slot_key(key);
@@ -806,8 +808,9 @@ void VnEngine::set_char(const std::string &name, int x, int y, int order, bool a
             const int eff_y = (y == 0 && slot.y != 0) ? slot.y : y;
             if (slot.texture != nullptr)
                 SDL_DestroyTexture(slot.texture);
-            slot = CharSlot{key,    tex,   eff_x, eff_y, w,     h,    bottom_pad, order,
-                            fade_t, eff_x, eff_y, eff_x, eff_y, -1.f, 0.5f,       false};
+            // Expression swap on an already-visible character: no invisible blink!
+            slot = CharSlot{key,  tex,   eff_x, eff_y, w,     h,    bottom_pad, order,
+                            -1.f, eff_x, eff_y, eff_x, eff_y, -1.f, 0.5f,       false};
             std::stable_sort(chars_.begin(), chars_.end(),
                       [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
             return;
@@ -964,32 +967,79 @@ bool VnEngine::jump_to_cg(const std::string &cg_stem) {
         return false;
 
     const std::size_t target_pc = it->second.second;
+    struct JChar {
+        std::string name;
+        int x{};
+        int y{};
+        int order{};
+    };
+    std::vector<JChar> replay_chars;
+    std::string final_bgm;
+    std::string final_env_se;
+    std::string final_tone;
     pc_ = 0;
     while (pc_ < target_pc && pc_ < ops_.size()) {
         const Instruction &ins = ops_[pc_++];
         if (ins.opcode == OP_CG && !ins.args.empty()) {
             const std::string cg = str(ins.args[0]);
             if (is_event_cg_name(lower_str(cg)))
-                clear_char_textures();
-            set_bg(cg, false);
+                replay_chars.clear();
         } else if (ins.opcode == OP_CHAR && ins.args.size() >= 4) {
-            set_char(str(ins.args[0]), std::atoi(str(ins.args[1]).c_str()),
-                     std::atoi(str(ins.args[2]).c_str()), std::atoi(str(ins.args[3]).c_str()), false);
+            const std::string ch = lower_str(str(ins.args[0]));
+            const int cx = std::atoi(str(ins.args[1]).c_str());
+            const int cy = std::atoi(str(ins.args[2]).c_str());
+            const int ord = std::atoi(str(ins.args[3]).c_str());
+            const std::string sk = char_slot_key(ch);
+            bool found = false;
+            for (JChar &jc : replay_chars) {
+                if (char_slot_key(jc.name) == sk) {
+                    jc = JChar{ch, (cx == 0 && jc.x != 0) ? jc.x : cx, (cy == 0 && jc.y != 0) ? jc.y : cy, ord};
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                replay_chars.push_back(JChar{ch, cx, cy, ord});
         } else if (ins.opcode == OP_CLEAR_CHAR) {
-            clear_chars(ins.args.empty() ? "" : str(ins.args[0]));
+            const std::string id = ins.args.empty() ? std::string() : lower_str(str(ins.args[0]));
+            if (id.empty() || id == "-1") {
+                replay_chars.clear();
+            } else {
+                const std::string sk = char_slot_key(id);
+                replay_chars.erase(
+                    std::remove_if(replay_chars.begin(), replay_chars.end(),
+                                   [&](const JChar &jc) { return char_slot_key(jc.name) == sk; }),
+                    replay_chars.end());
+            }
         } else if (ins.opcode == OP_BGM && !ins.args.empty()) {
-            play_bgm(str(ins.args[0]), 0);
+            final_bgm = str(ins.args[0]);
         } else if (ins.opcode == OP_STOP_BGM) {
-            stop_bgm(0);
+            final_bgm.clear();
         } else if (ins.opcode == OP_ENV_SE && !ins.args.empty()) {
-            play_env_se(str(ins.args[0]));
+            final_env_se = str(ins.args[0]);
         } else if (ins.opcode == OP_STOP_ENV_SE) {
-            stop_env_se();
+            final_env_se.clear();
         } else if (ins.opcode == OP_TONE && !ins.args.empty()) {
-            set_tone(str(ins.args[0]));
+            final_tone = str(ins.args[0]);
         } else if (ins.opcode == OP_ON_FLAG && !ins.args.empty()) {
             flags_.insert(std::atoi(str(ins.args[0]).c_str()));
         }
+    }
+
+    // Apply only final resolved audio/tone/chars/BG (0 intermediate IMG_Load() calls!).
+    if (!final_bgm.empty())
+        play_bgm(final_bgm, 0);
+    else
+        stop_bgm(0);
+    if (!final_env_se.empty())
+        play_env_se(final_env_se);
+    else
+        stop_env_se();
+    if (!final_tone.empty())
+        set_tone(final_tone);
+    if (!is_event_cg_name(wanted)) {
+        for (const JChar &jc : replay_chars)
+            set_char(jc.name, jc.x, jc.y, jc.order, false);
     }
 
     // Explicitly show the requested CG/BG (never blacked out or overwritten by later ops!).

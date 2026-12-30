@@ -43,7 +43,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.28"
+APP_VERSION = "0.1.29"
 GITHUB_REPO = "nikita-crt/LuminousClown"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -433,7 +433,7 @@ def launch_gui() -> int:
               command=lambda: _pick_out()).pack(side="left", padx=(6, 0))
     tk.Label(body, textvariable=out_msg_var, font=(UI_FONT, 9), fg=MINT, bg=BG).pack(anchor="w", pady=(0, 8))
 
-    tk.Checkbutton(body, text="Include full voice acting (VOICE.PAK + VOICE2.PAK → voice.pak, ~122 MB)",
+    tk.Checkbutton(body, text="Include full voice acting (cdvaw/*.vpk → voice.pak)",
                    variable=voices_var, bg=BG, fg=TEXT, selectcolor=PANEL, activebackground=BG, activeforeground=TEXT,
                    font=(UI_FONT, 9)).pack(anchor="w", pady=(0, 8))
 
@@ -457,9 +457,7 @@ def launch_gui() -> int:
             return
         ok, missing, info = validate_game_dir(Path(raw))
         if ok:
-            extras = [k for k in ("VOICE.PAK", "VOICE2.PAK") if info.get(k)]
-            extra_txt = (" + " + ", ".join(extras) + "!") if extras else " (no voice paks)"
-            game_msg_var.set(f"All required .PAK archives found{extra_txt}")
+            game_msg_var.set("All required System-nnn folders found (dwq / wgq / vaw / spt)")
         else:
             game_msg_var.set("Missing: " + ", ".join(missing))
 

@@ -53,6 +53,8 @@ enum Opcode : std::uint8_t {
     OP_ZOOM = 33,
     OP_FX = 34,
     OP_TRANSITION = 35,
+    OP_SET_VAR = 36,
+    OP_END = 37,
 };
 
 std::string lower_str(std::string s) {
@@ -109,6 +111,81 @@ std::string VnEngine::resolve_scenario_name(const std::string &name) const {
     return name;
 }
 
+int VnEngine::eval_rpn(const std::string &raw_expr) const {
+    const std::string expr = (raw_expr.rfind("rpn:", 0) == 0) ? raw_expr.substr(4) : raw_expr;
+    std::vector<int> stk;
+    stk.reserve(16);
+    std::size_t pos = 0;
+    while (pos < expr.size()) {
+        const std::size_t comma = expr.find(',', pos);
+        const std::string tok = (comma == std::string::npos) ? expr.substr(pos) : expr.substr(pos, comma - pos);
+        pos = (comma == std::string::npos) ? expr.size() : (comma + 1);
+        if (tok.empty())
+            continue;
+        if (tok[0] == 'v' || tok[0] == 'V') {
+            const int vid = static_cast<int>(std::strtol(tok.c_str() + 1, nullptr, 16));
+            auto it = vars_.find(vid);
+            stk.push_back(it != vars_.end() ? it->second : 0);
+        } else if (tok == "==" || tok == "!=" || tok == "<" || tok == "<=" || tok == ">" || tok == ">=" ||
+                   tok == "+" || tok == "-" || tok == "&&" || tok == "||") {
+            if (stk.size() < 2) {
+                stk.push_back(0);
+                continue;
+            }
+            const int b = stk.back();
+            stk.pop_back();
+            const int a = stk.back();
+            stk.pop_back();
+            int r = 0;
+            if (tok == "==")
+                r = (a == b) ? 1 : 0;
+            else if (tok == "!=")
+                r = (a != b) ? 1 : 0;
+            else if (tok == "<")
+                r = (a < b) ? 1 : 0;
+            else if (tok == "<=")
+                r = (a <= b) ? 1 : 0;
+            else if (tok == ">")
+                r = (a > b) ? 1 : 0;
+            else if (tok == ">=")
+                r = (a >= b) ? 1 : 0;
+            else if (tok == "+")
+                r = a + b;
+            else if (tok == "-")
+                r = a - b;
+            else if (tok == "&&")
+                r = (a != 0 && b != 0) ? 1 : 0;
+            else if (tok == "||")
+                r = (a != 0 || b != 0) ? 1 : 0;
+            stk.push_back(r);
+        } else {
+            stk.push_back(static_cast<int>(std::strtol(tok.c_str(), nullptr, 10)));
+        }
+    }
+    return stk.empty() ? 0 : stk.back();
+}
+
+void VnEngine::exec_set_var(const std::string &spec) {
+    // Format: "<hex_var_id>=<rpn_expr>" or "<hex_var_id>+=<rpn_expr>" or "<hex_var_id>-=<rpn_expr>"
+    const std::size_t pe = spec.find("+=");
+    const std::size_t me = spec.find("-=");
+    if (pe != std::string::npos) {
+        const int vid = static_cast<int>(std::strtol(spec.c_str(), nullptr, 16));
+        vars_[vid] += eval_rpn(spec.substr(pe + 2));
+        return;
+    }
+    if (me != std::string::npos) {
+        const int vid = static_cast<int>(std::strtol(spec.c_str(), nullptr, 16));
+        vars_[vid] -= eval_rpn(spec.substr(me + 2));
+        return;
+    }
+    const std::size_t eq = spec.find('=');
+    if (eq != std::string::npos) {
+        const int vid = static_cast<int>(std::strtol(spec.c_str(), nullptr, 16));
+        vars_[vid] = eval_rpn(spec.substr(eq + 1));
+    }
+}
+
 bool VnEngine::eval_condition(const std::string &raw_expr) const {
     std::string expr = raw_expr;
     bool negate = false;
@@ -122,7 +199,9 @@ bool VnEngine::eval_condition(const std::string &raw_expr) const {
     }
     bool res = false;
     const std::string low = lower_str(expr);
-    if (low.find("isrecollect") != std::string::npos) {
+    if (low.rfind("rpn:", 0) == 0) {
+        res = (eval_rpn(expr) != 0);
+    } else if (low.find("isrecollect") != std::string::npos) {
         res = false;
     } else if (low.find("chkglobalflagon") != std::string::npos) {
         const std::size_t lp = low.find('(');
@@ -197,6 +276,9 @@ bool VnEngine::load_scenario(const std::string &stem, std::size_t start_pc, bool
     choice_sel_ = 0;
     backlog_open_ = false;
     waiting_ = false;
+    wait_active_ = false;
+    wait_start_ = -1.f;
+    wait_dur_ = 0.f;
     ended_ = false;
     ui_hidden_ = false;
     blackout_ = false;
@@ -205,8 +287,14 @@ bool VnEngine::load_scenario(const std::string &stem, std::size_t start_pc, bool
         clear_char_textures();
         clear_prev_bg();
         flash_active_ = false;
+        shake_amp_ = 0;
+        shake_start_ = -1.f;
         cam_from_x_ = cam_from_y_ = cam_to_x_ = cam_to_y_ = 0;
         cam_start_ = -1.f;
+        cam_zoom_from_ = cam_zoom_to_ = 1.f;
+        cam_zoom_start_ = -1.f;
+        trans_active_ = false;
+        trans_start_ = -1.f;
     }
     lines_since_autosave_ = 0;
     if (auto_run)
@@ -219,15 +307,11 @@ bool VnEngine::start(bool resume) {
         return false;
     if (resume && load_state_file(data_dir_ + "/save.dat"))
         return true;
-    const std::string prologue = resolve_scenario_name("cl_01");
-    if (std::find(scenarios_.begin(), scenarios_.end(), prologue) != scenarios_.end()) {
-        return load_scenario(prologue, 0);
-    }
     return load_scenario(scenarios_.front(), 0);
 }
 
 void VnEngine::run_until_pause() {
-    while (pc_ < ops_.size() && !waiting_ && !choosing_) {
+    while (pc_ < ops_.size() && !waiting_ && !choosing_ && !wait_active_) {
         const Instruction &ins = ops_[pc_++];
         switch (ins.opcode) {
         case OP_TEXT:
@@ -434,20 +518,40 @@ void VnEngine::run_until_pause() {
                     tone_type_.clear();
             }
             break;
+        case OP_WAIT:
+            if (!ins.args.empty()) {
+                const int ms = std::max(0, std::min(3000, std::atoi(str(ins.args[0]).c_str())));
+                if (ms > 0 && !skip_mode_) {
+                    wait_active_ = true;
+                    wait_start_ = -1.f;
+                    wait_dur_ = static_cast<float>(ms) / 1000.f;
+                    return;
+                }
+            }
+            break;
+        case OP_SET_VAR:
+            if (!ins.args.empty())
+                exec_set_var(str(ins.args[0]));
+            break;
+        case OP_END:
+            pc_ = ops_.size();
+            ended_ = true;
+            return;
         case OP_TRANSITION:
-            if (textbox_prefs_.screen_effects) {
+            if (textbox_prefs_.screen_effects && !skip_mode_) {
                 trans_kind_ = ins.args.empty() ? "noise" : str(ins.args[0]);
                 const int ms = ins.args.size() >= 2 ? std::atoi(str(ins.args[1]).c_str()) : 450;
                 trans_active_ = true;
                 trans_start_ = -1.f;
-                trans_dur_ = std::max(0.12f, static_cast<float>(ms) / 1000.f);
+                trans_dur_ = std::max(0.12f, static_cast<float>(ms) / 1000.f) *
+                             effects_speed_mul(textbox_prefs_.effects_speed);
             }
             break;
         default:
             break;
         }
     }
-    if (pc_ >= ops_.size() && !waiting_ && !choosing_)
+    if (pc_ >= ops_.size() && !waiting_ && !choosing_ && !wait_active_)
         ended_ = true;
 }
 
@@ -515,6 +619,12 @@ void VnEngine::advance() {
         step_scenario(1);
         return;
     }
+    if (wait_active_) {
+        wait_active_ = false;
+        wait_start_ = -1.f;
+        run_until_pause();
+        return;
+    }
     if (trans_active_ || bg_fade_active_) {
         if (bg_fade_active_)
             clear_prev_bg();
@@ -550,11 +660,20 @@ void VnEngine::step_scenario(int delta) {
     clear_prev_bg();
     clear_char_textures();
     flash_active_ = false;
+    shake_amp_ = 0;
+    shake_start_ = -1.f;
     cam_from_x_ = cam_from_y_ = cam_to_x_ = cam_to_y_ = 0;
     cam_start_ = -1.f;
+    cam_zoom_from_ = cam_zoom_to_ = 1.f;
+    cam_zoom_start_ = -1.f;
+    trans_active_ = false;
+    trans_start_ = -1.f;
     pending_choices_.clear();
     choosing_ = false;
     skip_mode_ = false;
+    wait_active_ = false;
+    wait_start_ = -1.f;
+    wait_dur_ = 0.f;
     load_scenario(scenarios_[static_cast<std::size_t>(idx)], 0);
     save_progress();
 }
