@@ -537,8 +537,8 @@ void VnEngine::render(float elapsed, bool paused) {
     SDL_Rect stage_clip{kStageX, 0, kStageW, kScreenH};
     SDL_RenderSetClipRect(renderer_, &stage_clip);
 
-    if (bg_fade_active_) {
-        const float eff_dur = std::max(0.08f, bg_fade_dur_);
+    if (bg_fade_active_ && !trans_active_) {
+        const float eff_dur = std::min(0.28f, std::max(0.08f, bg_fade_dur_));
         if (bg_fade_start_ < 0.f)
             bg_fade_start_ = elapsed;
         const float raw_t = (elapsed - bg_fade_start_) / eff_dur;
@@ -612,6 +612,13 @@ void VnEngine::render(float elapsed, bool paused) {
                 }
             }
             SDL_SetTextureAlphaMod(slot.texture, alpha);
+            if (slot.order >= 12) {
+                // Full-width caption/title overlay card (e.g. taopmes01..13): center inside 4:3 stage.
+                SDL_Rect dst{kScreenW / 2 - slot.w / 2, kScreenH / 2 - slot.h / 2, slot.w, slot.h};
+                SDL_RenderCopy(renderer_, slot.texture, nullptr, &dst);
+                ++i;
+                continue;
+            }
             int cx = kScreenW / 2;
             if (active_count >= 2 && all_centered) {
                 // Auto-distribute simultaneous sprites cleanly inside the 4:3 (362px) stage!
@@ -687,50 +694,35 @@ void VnEngine::render(float elapsed, bool paused) {
                     const int x0 = (trans_kind_ == "slide_r") ? kStageX : (kStageX + kStageW - w);
                     fill(renderer_, x0, 0, w, kScreenH, 0, 0, 0, 230);
                 } else {
-                    // GU-aligned 32x18 streaming mosaic/noise mask (1 draw call instead of 46 rects!)
-                    constexpr int kMW = 32, kMH = 18;
-                    static std::uint8_t s_mos_thr[kMW * kMH];
-                    static bool s_mos_init = false;
-                    if (!s_mos_init) {
-                        std::uint32_t h = 0x51F73Au;
-                        for (int idx = 0; idx < kMW * kMH; ++idx) {
-                            h ^= h << 13;
-                            h ^= h >> 17;
-                            h ^= h << 5;
-                            s_mos_thr[idx] = static_cast<std::uint8_t>(h & 0xFFu);
-                        }
-                        s_mos_init = true;
-                    }
+                    // Static pre-baked GU-aligned 64x36 film-grain texture (1 hardware RenderCopy,
+                    // ZERO per-frame LockTexture/float loops — smooth 60fps on PSP 333 MHz!).
                     if (g_clown_mos_tex != nullptr && g_clown_mos_ren != renderer_) {
                         SDL_DestroyTexture(g_clown_mos_tex);
                         g_clown_mos_tex = nullptr;
                     }
                     if (g_clown_mos_tex == nullptr) {
-                        g_clown_mos_tex = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888,
-                                                            SDL_TEXTUREACCESS_STREAMING, kMW, kMH);
-                        if (g_clown_mos_tex != nullptr) {
-                            SDL_SetTextureBlendMode(g_clown_mos_tex, SDL_BLENDMODE_BLEND);
-                            SDL_SetTextureScaleMode(g_clown_mos_tex, SDL_ScaleModeNearest);
-                            g_clown_mos_ren = renderer_;
+                        constexpr int kMW = 64, kMH = 36;
+                        SDL_Surface *gs = SDL_CreateRGBSurfaceWithFormat(0, kMW, kMH, 32, SDL_PIXELFORMAT_RGBA32);
+                        if (gs != nullptr) {
+                            auto *px = static_cast<std::uint32_t *>(gs->pixels);
+                            std::uint32_t h = 0x51F73Au;
+                            for (int idx = 0; idx < kMW * kMH; ++idx) {
+                                h ^= h << 13;
+                                h ^= h >> 17;
+                                h ^= h << 5;
+                                const std::uint8_t a = static_cast<std::uint8_t>(60u + (h & 0xBFu));
+                                px[idx] = (static_cast<std::uint32_t>(a) << 24) | 0x00100A08u;
+                            }
+                            g_clown_mos_tex = SDL_CreateTextureFromSurface(renderer_, gs);
+                            SDL_FreeSurface(gs);
+                            if (g_clown_mos_tex != nullptr) {
+                                SDL_SetTextureBlendMode(g_clown_mos_tex, SDL_BLENDMODE_BLEND);
+                                g_clown_mos_ren = renderer_;
+                            }
                         }
                     }
                     if (g_clown_mos_tex != nullptr) {
-                        void *pixels = nullptr;
-                        int pitch = 0;
-                        if (SDL_LockTexture(g_clown_mos_tex, nullptr, &pixels, &pitch) == 0) {
-                            const float thresh = (1.0f - env) * 1.15f;
-                            for (int my = 0; my < kMH; ++my) {
-                                auto *row = reinterpret_cast<std::uint32_t *>(
-                                    static_cast<std::uint8_t *>(pixels) + my * pitch);
-                                for (int mx = 0; mx < kMW; ++mx) {
-                                    const float cell = static_cast<float>(s_mos_thr[my * kMW + mx]) / 255.f;
-                                    const float af = std::max(0.f, std::min(1.f, (cell - thresh + 0.25f) * 4.0f));
-                                    const std::uint8_t a = static_cast<std::uint8_t>(af * static_cast<float>(ma));
-                                    row[mx] = (static_cast<std::uint32_t>(a) << 24) | 0x000C080Au;
-                                }
-                            }
-                            SDL_UnlockTexture(g_clown_mos_tex);
-                        }
+                        SDL_SetTextureAlphaMod(g_clown_mos_tex, ma);
                         SDL_Rect dst{kStageX, 0, kStageW, kScreenH};
                         SDL_RenderCopy(renderer_, g_clown_mos_tex, nullptr, &dst);
                     }

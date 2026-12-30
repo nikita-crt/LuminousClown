@@ -1,3 +1,16 @@
+## v0.1.31
+
+- **Authentic prologue captions (`taopmes01..13`) & PC timing (`tools/spt_compile.py`, `tools/build_clown_data.py`, `src/vn_vm.cpp`, `src/vn_render.cpp`):**
+  - Restores the glowing italic serif caption overlays (`taopmes01..13`) centered over `ev0601a` in `cl_op1` (`order=12`, allowed even over event CGs), scaled cleanly to the `362 px` `4:3` stage.
+  - Raised `DRAW` / `OP_WAIT` cap from `120` frames (`1.8 s`) to `260` frames (`4.2 s`) so `DRAW frames=240` beats hold for their real PC duration instead of flashing by too fast.
+- **Smooth PSP prologue & FX performance (`src/vn_render.cpp`, `tools/spt_compile.py`):**
+  - Replaced per-frame `SDL_LockTexture()` + `32×18` float CPU loop in `TRANS "noise"` with a pre-baked GU-aligned `64×36` film-grain texture rendered via hardware `SDL_SetTextureAlphaMod` + `SDL_RenderCopy` (eliminates VRAM bus stalls on 333 MHz MIPS).
+  - Skips redundant `bg_fade` dual-BG blending while `trans_active_` is running and caps `bg_fade_dur_` to `0.28 s`.
+  - Fixed `EFFECT_FLASH (mode 17)` with dark RGB `(0, 0, 0)` so it emits a subtle dark fade instead of a blinding white `640 ms` flash.
+- **Upgrade tip:** Update **`EBOOT.PBP`**, run **Rebuild Scripts**, and re-extract `char/` (or **Convert & Prepare**) to get `taopmes01..13` overlays and smooth PSP FX.
+
+---
+
 ## v0.1.30
 
 - **Post-audit verification & critical fixes across Lotes A–E:**

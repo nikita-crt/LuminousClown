@@ -378,9 +378,13 @@ void VnEngine::run_until_pause() {
             }
             break;
         case OP_CHAR:
-            if (ins.args.size() >= 4 && !bg_is_solid_ && !is_event_cg_name(bg_name_))
-                set_char(str(ins.args[0]), std::atoi(str(ins.args[1]).c_str()),
-                         std::atoi(str(ins.args[2]).c_str()), std::atoi(str(ins.args[3]).c_str()), true);
+            if (ins.args.size() >= 4) {
+                const int ord = std::atoi(str(ins.args[3]).c_str());
+                // Allow overlay caption cards (order >= 12) even on top of event CGs.
+                if (ord >= 12 || (!bg_is_solid_ && !is_event_cg_name(bg_name_)))
+                    set_char(str(ins.args[0]), std::atoi(str(ins.args[1]).c_str()),
+                             std::atoi(str(ins.args[2]).c_str()), ord, true);
+            }
             break;
         case OP_CLEAR_CHAR:
             clear_chars(ins.args.empty() ? "" : str(ins.args[0]));
@@ -522,7 +526,7 @@ void VnEngine::run_until_pause() {
             break;
         case OP_WAIT:
             if (!ins.args.empty()) {
-                const int ms = std::max(0, std::min(3000, std::atoi(str(ins.args[0]).c_str())));
+                const int ms = std::max(0, std::min(4500, std::atoi(str(ins.args[0]).c_str())));
                 if (ms > 0 && !skip_mode_) {
                     wait_active_ = true;
                     wait_start_ = -1.f;
