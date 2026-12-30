@@ -1,3 +1,13 @@
+## v0.1.32
+
+- **Prologue `X`-advance latency fix (`tools/spt_compile.py`, `src/vn_vm.cpp`):**
+  - Added `_dedup_visual_waits()` (with full `OP_IF`/`OP_JUMP` target remapping, `0` bad jumps across all 16 scenarios) to collapse redundant consecutive `CLR`/`CG`/`CHAR`/`WAIT` sequences showing the exact same `ev0601a + taopmesXX` card into a single load & single `WAIT` (capped at `3.6 s`), and dropped dead `WAIT` pauses right before dialogue on the same BG.
+  - `OP_CG` now skips `clear_char_textures()` when the background stem matches `bg_name_`, avoiding redundant sprite reloads from Memory Stick.
+  - **Result on `cl_op1`:** cuts per-line prologue delay from **`~10 s` (4 `WAIT`s totaling `7.04 s` + 3 redundant sprite reloads)** down to a single crisp card beat (`WAIT`s reduced to `54`).
+- **Upgrade tip:** Update **`EBOOT.PBP`** and run **Rebuild Scripts** in Luminous Hub (no need to re-extract images or voices).
+
+---
+
 ## v0.1.31
 
 - **Authentic prologue captions (`taopmes01..13`) & PC timing (`tools/spt_compile.py`, `tools/build_clown_data.py`, `src/vn_vm.cpp`, `src/vn_render.cpp`):**

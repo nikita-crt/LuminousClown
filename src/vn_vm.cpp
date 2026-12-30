@@ -372,7 +372,8 @@ void VnEngine::run_until_pause() {
         case OP_CG:
             if (!ins.args.empty()) {
                 const std::string cg = str(ins.args[0]);
-                if (is_event_cg_name(lower_str(cg)))
+                const std::string cg_low = lower_str(cg);
+                if (cg_low != bg_name_ && is_event_cg_name(cg_low))
                     clear_char_textures();
                 set_bg(cg, true);
             }
