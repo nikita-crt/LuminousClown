@@ -53,9 +53,11 @@ def _save_char(raw: bytes, dst: Path) -> bool:
     bbox = rgba.getbbox()
     if bbox:
         rgba = rgba.crop((bbox[0], 0, bbox[2], rgba.height))
-    if rgba.height != PSP_H:
-        nw = max(1, round(PSP_H * rgba.width / rgba.height))
-        rgba = rgba.resize((nw, PSP_H), Image.Resampling.LANCZOS)
+    scale = min(PSP_H / rgba.height, PSP_W / rgba.width)
+    nw = max(1, round(rgba.width * scale))
+    nh = max(1, round(rgba.height * scale))
+    if (nw, nh) != rgba.size:
+        rgba = rgba.resize((nw, nh), Image.Resampling.LANCZOS)
     rgba.save(dst, format="PNG", optimize=False)
     return True
 

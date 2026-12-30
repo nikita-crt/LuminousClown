@@ -1,3 +1,13 @@
+## v0.1.28
+
+- **Real System-nnn Story-VM compiler (`tools/spt_compile.py`):** compiles recursively from `story[0]` (`hdr[8]`/`hdr[9]` table), following `CALL_STORY (0x55560009)`, `SELECT (0x22220006)` / `CASE (0x55560008)`, `ASSIGN (cmd=5)`, and `IF/ELSIF/ELSE/ENDIF` with deterministic cross-day flags (`0x2bc..0x320`) and heroine route flags (`501..503` for Akane / Aoi / Kiika). Unlocks **38 real choices**, **289 `OP_IF`**, **210 `OP_JUMP`** (`0` invalid jumps across all 16 SPT scenarios) and eliminates duplicate uncalled prologue/replay blocks in `op1.spt`.
+- **Verified System-nnn FX (`tools/spt_compile.py`):** compiles `0x0013` mode `8` -> `OP_SHAKE` (21 shakes), mode `20` -> `OP_FLASH` (286 flashes), and mode `52` -> `OP_TRANSITION` (323 fades).
+- **Converter sprite width cap (`tools/build_clown_data.py`):** `_save_char()` now caps width via `min(272/h, 480/w)` for PSP GU safety.
+- **Authentic em-dash rendering (`tools/spt_compile.py`, `src/vn_engine.cpp`):** preserves UTF-8 em-dash `—` (`U+2014`/`U+2015`) from script compilation through runtime rendering.
+- **Upgrade tip:** Update **`EBOOT.PBP`** and run **Rebuild Scripts** in Luminous Hub (`v0.2.5+`) to unlock real story branching, clean `op1` prologue flow, and bytecode FX!
+
+---
+
 ## v0.1.27
 
 - **Deferred FX clocks & responsive transitions (`src/vn_engine.cpp`, `src/vn_vm.cpp`, `src/vn_render.cpp`):** defers `bg_fade`, `flash`, `camera`, `zoom`, `shake`, `char_fade`, `move_char`, and `trans_start` until the first rendered frame (`-1.f`/`-2.f`) so Memory Stick I/O never eats animations; pauses typewriter/Auto Mode during active transitions and lets Confirm (`X`) finish transitions immediately without skipping unread dialogue.
